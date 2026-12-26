@@ -1,0 +1,10 @@
+# Arianet BaaS settings for Daberna Online.
+# Public site URL; no API secrets belong in this file.
+
+[auth]
+site_url = "https://daberna-online.site.arianet.app"
+redirect_urls = ["https://daberna-online.site.arianet.app/*"]
+email_enabled = true
+phone_enabled = true
+anonymous_enabled = false
+disable_signup = false
