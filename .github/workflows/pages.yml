@@ -20,6 +20,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Build Persian number audio
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak ffmpeg
+          python3 scripts/build_number_audio.py
       - name: Upload site files
         uses: actions/upload-pages-artifact@v3
         with:
