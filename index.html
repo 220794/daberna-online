@@ -69,6 +69,12 @@ body{min-height:100vh;background:radial-gradient(circle at 15% 15%,#34765c 0,#17
       <button class="login-submit" type="submit">ایجاد حساب</button>
       <button class="login-back" type="button" id="backToLogin">بازگشت به ورود</button>
     </form>
+    <form id="otpForm" class="hidden">
+      <div class="login-field"><label for="otpCode">کد تأیید پیامک</label><input id="otpCode" name="token" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9۰-۹٠-٩]{6,10}" placeholder="کد پیامک را وارد کن" required></div>
+      <button class="login-submit" type="submit">تأیید شماره و فعال‌سازی حساب</button>
+      <button class="login-back" type="button" id="resendOtp">ارسال دوباره کد</button>
+      <button class="login-back" type="button" id="backFromOtp">بازگشت به ورود</button>
+    </form>
     <div class="login-message" id="loginMessage" role="status" aria-live="polite"></div>
   </div>
 </section>
@@ -190,7 +196,48 @@ function finish(p){game.over=true;clearInterval(drawTimer);$('winner').classList
 function draw(){if(!game||game.over)return;const remaining=Array.from({length:90},(_,i)=>i+1).filter(n=>!game.called.includes(n));if(!remaining.length){clearInterval(drawTimer);$('status').textContent='همه اعداد خوانده شدند.';return}const n=remaining[Math.floor(Math.random()*remaining.length)];game.called.push(n);announceNumber(n);game.players.forEach(p=>{p.marks.push(n);p.cards.forEach(c=>{const nums=c.flat().filter(x=>x!==null);if(nums.every(x=>p.marks.includes(x)))p.done=true})});render();const winner=game.players.find(p=>p.done);if(winner)finish(winner);else $('status').textContent='عدد '+fa(n)+' خوانده شد.'}
 $('startBtn').addEventListener('click',start);$('testSoundBtn').addEventListener('click',async()=>{$('status').textContent='در حال بارگذاری صدای اعداد...';if(!await prepareNumberAudio())return;$('status').textContent='آزمایش صدا: یک، بیست و پنج، نود.';[1,25,90].forEach((n,i)=>setTimeout(()=>speakNumber(n),i*2200));});$('musicBtn').addEventListener('click',async()=>{musicOn=!musicOn;$('musicBtn').textContent=musicOn?'♫ موسیقی: روشن':'♫ موسیقی: خاموش';$('musicBtn').setAttribute('aria-pressed',String(musicOn));if(musicOn)await startMusic();else stopMusic()});$('restartBtn').addEventListener('click',()=>{clearInterval(drawTimer);stopMusic();if(numberAudioContext&&numberAudioContext.state==='running')numberAudioContext.suspend();$('game').classList.add('hidden');$('setup').classList.remove('hidden');game=null});
 
-const loginForm=$('loginForm'),registerForm=$('registerForm');
+const loginForm=$('loginForm'),registerForm=$('registerForm'),otpForm=$('otpForm');
+let pendingOtpPhone='';
+function showOtpForm(phone){
+  pendingOtpPhone=phone;
+  loginForm.classList.add('hidden');
+  registerForm.classList.add('hidden');
+  $('showRegister').classList.add('hidden');
+  otpForm.classList.remove('hidden');
+  $('otpCode').value='';
+  $('loginMessage').textContent='کد پیامک‌شده به '+phone+' را وارد کن. کد معمولاً ۵ دقیقه اعتبار دارد.';
+  $('otpCode').focus();
+}
+function hideOtpForm(){
+  otpForm.classList.add('hidden');
+  pendingOtpPhone='';
+  showLoginForm();
+}
+$('backFromOtp').addEventListener('click',hideOtpForm);
+$('resendOtp').addEventListener('click',async()=>{
+  if(!pendingOtpPhone)return;
+  const b=$('resendOtp');b.disabled=true;
+  $('loginMessage').textContent='در حال درخواست ارسال دوباره کد...';
+  try{
+    await authRequest('resend',{phone:pendingOtpPhone});
+    $('loginMessage').textContent='درخواست ارسال دوباره ثبت شد. پیامک را بررسی کن.';
+  }catch(error){$('loginMessage').textContent=error.message||'ارسال دوباره کد انجام نشد.';}
+  finally{setTimeout(()=>{b.disabled=false;},60000);}
+});
+otpForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const b=otpForm.querySelector('button[type="submit"]');b.disabled=true;
+  $('loginMessage').textContent='در حال تأیید کد...';
+  try{
+    const token=$('otpCode').value.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\\s/g,'');
+    if(!/^\\d{6,10}$/.test(token))throw new Error('کد پیامک را درست وارد کن.');
+    const session=await authRequest('verify',{type:'sms',phone:pendingOtpPhone,token});
+    pendingOtpPhone='';
+    otpForm.classList.add('hidden');
+    await openPlayerSession(session);
+  }catch(error){$('loginMessage').textContent=error.message||'تأیید شماره انجام نشد.';}
+  finally{b.disabled=false;}
+});
 function showRegisterForm(){loginForm.classList.add('hidden');$('showRegister').classList.add('hidden');registerForm.classList.remove('hidden');$('loginMessage').textContent='';}
 function showLoginForm(){registerForm.classList.add('hidden');loginForm.classList.remove('hidden');$('showRegister').classList.remove('hidden');$('loginMessage').textContent='';}
 $('showRegister').addEventListener('click',showRegisterForm);
@@ -260,9 +307,7 @@ registerForm.addEventListener('submit',async e=>{
     const result=await authRequest('signup',{phone,password:$('registerPassword').value,data:{display_name:username}});
     if(result.access_token){await openPlayerSession(result);}
     else{
-      showLoginForm();
-      $('loginPhone').value=$('registerPhone').value;
-      $('loginMessage').textContent='درخواست ثبت‌نام ارسال شد. اگر تأیید شماره فعال باشد، ابتدا باید شماره را تأیید کنی؛ سپس وارد شو.';
+      showOtpForm(phone);
     }
   }catch(error){$('loginMessage').textContent=error.message||'ثبت‌نام انجام نشد.';}
   finally{button.disabled=false;}
