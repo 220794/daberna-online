@@ -119,10 +119,18 @@ chord.forEach((f,j)=>playNote(f*2,t,.92,.012,j===0?'sawtooth':'triangle'));
 }
 }
 }
+let anthemAudio=null;
 async function startMusic(){
-if(!musicOn)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended')await audioCtx.resume();clearInterval(musicTimer);musicPhrase();musicTimer=setInterval(musicPhrase,3200)}catch(e){console.warn('Audio unavailable',e)}
+if(!musicOn)return;
+try{
+if(!anthemAudio){
+anthemAudio=new Audio('https://upload.wikimedia.org/wikipedia/commons/0/0a/%22America_the_Beautiful%22%2C_performed_by_the_United_States_Navy_Band.oga');
+anthemAudio.loop=true;anthemAudio.preload='auto';anthemAudio.volume=.28;
 }
-function stopMusic(){clearInterval(musicTimer);musicTimer=null;if(audioCtx&&audioCtx.state==='running')audioCtx.suspend()}
+await anthemAudio.play();
+}catch(e){console.warn('Anthem playback failed',e);$('status').textContent='پخش موسیقی ممکن نشد؛ دکمه موسیقی را دوباره لمس کن.'}
+}
+function stopMusic(){if(anthemAudio){anthemAudio.pause();anthemAudio.currentTime=0}clearInterval(musicTimer);musicTimer=null;if(audioCtx&&audioCtx.state==='running')audioCtx.suspend()}
 function start(){unlockNumberAudio();clearInterval(drawTimer);const count=+$('cardCount').value;const me=makePlayer($('nickname').value.trim()||'شما',true,count);const bots=Array.from({length:9},(_,i)=>makePlayer('بازیکن آزمایشی '+(i+2),false,1));game={players:[me,...bots],called:[],over:false};$('setup').classList.add('hidden');$('game').classList.remove('hidden');$('winner').classList.add('hidden');$('status').textContent='قرعه‌کشی خودکار هر ۴ ثانیه انجام می‌شود.';render();startMusic();window.speechSynthesis?.cancel();speakPersian('قرعه کشی شروع شد');drawTimer=setInterval(draw,4000)}
 function render(){const me=game.players[0];$('numberBoard').innerHTML=Array.from({length:90},(_,i)=>i+1).map(n=>'<div class="board-cell '+(game.called.includes(n)?'called':'')+'">'+fa(n)+'</div>').join('');const recent=game.called.slice(-5).reverse();$('calledBalls').innerHTML=Array.from({length:5},(_,i)=>recent[i]===undefined?'<span class="ball-placeholder"></span>':'<span class="ball '+(i===0?'latest':'')+'">'+fa(recent[i])+'</span>').join('');$('myCards').innerHTML=me.cards.map((card,i)=>'<div class="player-card"><div class="card-head"><span>کافه راشن · کارت '+fa(i+1)+'</span><span>۱۵ عدد</span></div><div class="card-grid">'+card.flat().map(n=>n===null?'<div class="cell empty"></div>':'<div class="cell '+(me.marks.includes(n)?'marked':'')+'">'+fa(n)+'</div>').join('')+'</div></div>').join('');}
 function finish(p){game.over=true;clearInterval(drawTimer);$('winner').classList.remove('hidden');$('winner').innerHTML='<b>🏆 '+p.name+' برنده شد!</b><div class="muted">با تکمیل یک کارت، مسابقه به پایان رسید.</div>';$('status').textContent='مسابقه تمام شد.';render()}
