@@ -196,8 +196,78 @@ function showLoginForm(){registerForm.classList.add('hidden');loginForm.classLis
 $('showRegister').addEventListener('click',showRegisterForm);
 $('showRegister').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showRegisterForm();}});
 $('backToLogin').addEventListener('click',showLoginForm);
-loginForm.addEventListener('submit',e=>{e.preventDefault();$('loginMessage').textContent='سامانه حساب کاربری هنوز به سرور امن متصل نشده است؛ ورود واقعی پس از راه‌اندازی آن فعال می‌شود.';});
-registerForm.addEventListener('submit',e=>{e.preventDefault();$('loginMessage').textContent='ثبت‌نام هنوز فعال نیست؛ برای امنیت، شماره و رمز شما در این نسخه ذخیره نمی‌شود.';});
+
+const BAAS_URL='https://yftgharrysxlgo6l0y6h.baas.arianet.app';
+const BAAS_ANON_KEY='eyJhbGciOiJFUzI1NiIsImtpZCI6ImtfMDY1MGE4YTE4MjIwYjBlNyIsInR5cCI6IkpXVCJ9.eyJleHAiOjIxMTM2ODQwNTMsImlhdCI6MTc5ODMyNDA1MywiaXNzIjoiaHR0cHM6Ly95ZnRnaGFycnlzeGxnbzZsMHk2aC5iYWFzLmFyaWFuZXQuYXBwL2F1dGgvdjEiLCJyZWYiOiJ5ZnRnaGFycnlzeGxnbzZsMHk2aCIsInJvbGUiOiJhbm9uIn0.uShUBGsgKeFGVPoO4H6fMNI75KEo9K6DHhwv6YwIKIigJirWH6yo_k1g1inqS-KicELrwfbbUsRMvxn4FI-2mw';
+function normalizePhone(value){
+  const digits=String(value||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  const compact=digits.replace(/[\s()-]/g,'');
+  if(/^09\d{9}$/.test(compact))return '+98'+compact.slice(1);
+  if(/^\+989\d{9}$/.test(compact))return compact;
+  if(/^989\d{9}$/.test(compact))return '+'+compact;
+  throw new Error('شماره موبایل را به شکل 09123456789 وارد کن.');
+}
+async function authRequest(path,body){
+  const response=await fetch(BAAS_URL+'/auth/v1/'+path,{method:'POST',headers:{'apikey':BAAS_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){const code=data.error_code||data.code||'';const msg=data.msg||data.message||data.error_description||'خطا در ارتباط با سرور';
+    if(code==='invalid_credentials')throw new Error('شماره موبایل یا رمز عبور اشتباه است.');
+    if(code==='user_already_exists')throw new Error('این شماره قبلاً ثبت‌نام کرده است؛ از فرم ورود استفاده کن.');
+    if(code==='phone_not_confirmed')throw new Error('شماره هنوز تأیید نشده است. وضعیت تأیید موبایل باید در تنظیمات Auth بررسی شود.');
+    throw new Error(msg);
+  }
+  return data;
+}
+function saveSession(session){
+  if(!session||!session.access_token)return;
+  sessionStorage.setItem('daberna_access_token',session.access_token);
+  if(session.refresh_token)sessionStorage.setItem('daberna_refresh_token',session.refresh_token);
+}
+async function openPlayerSession(session){
+  saveSession(session);
+  const user=session.user||{};
+  let profile=null;
+  try{
+    const response=await fetch(BAAS_URL+'/rest/v1/profiles?select=username,created_at,games_count,wins_count,wallet_balance&id=eq.'+encodeURIComponent(user.id),{headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+session.access_token}});
+    if(response.ok){const rows=await response.json();profile=rows[0]||null;}
+  }catch(error){console.warn('Profile fetch failed',error);}
+  const playerName=profile?.username||user.user_metadata?.display_name||'بازیکن';
+  $('nickname').value=playerName;
+  $('loginScreen').classList.add('hidden');
+  $('appMain').classList.remove('hidden');
+  $('loginMessage').textContent='';
+  $('status').textContent=profile?'ورود موفق؛ خوش آمدی '+playerName:'ورود موفق؛ حساب فعال است اما اطلاعات پروفایل هنوز بارگذاری نشد.';
+}
+loginForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const button=loginForm.querySelector('button[type="submit"]');
+  button.disabled=true;$('loginMessage').textContent='در حال بررسی حساب...';
+  try{
+    const phone=normalizePhone($('loginPhone').value);
+    const session=await authRequest('token?grant_type=password',{phone,password:$('loginPassword').value});
+    await openPlayerSession(session);
+  }catch(error){$('loginMessage').textContent=error.message||'ورود انجام نشد.';}
+  finally{button.disabled=false;}
+});
+registerForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const button=registerForm.querySelector('button[type="submit"]');
+  button.disabled=true;$('loginMessage').textContent='در حال ساخت حساب...';
+  try{
+    const phone=normalizePhone($('registerPhone').value);
+    const username=$('registerName').value.trim();
+    if(username.length<2)throw new Error('نام کاربری باید حداقل ۲ حرف داشته باشد.');
+    const result=await authRequest('signup',{phone,password:$('registerPassword').value,data:{display_name:username}});
+    if(result.access_token){await openPlayerSession(result);}
+    else{
+      showLoginForm();
+      $('loginPhone').value=$('registerPhone').value;
+      $('loginMessage').textContent='درخواست ثبت‌نام ارسال شد. اگر تأیید شماره فعال باشد، ابتدا باید شماره را تأیید کنی؛ سپس وارد شو.';
+    }
+  }catch(error){$('loginMessage').textContent=error.message||'ثبت‌نام انجام نشد.';}
+  finally{button.disabled=false;}
+});
+
 
 </script>
 </body></html>
