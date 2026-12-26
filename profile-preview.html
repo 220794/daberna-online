@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#153d32">
+<title>پروفایل بازیکن | کافه راشن</title>
+<style>
+:root{--green:#153d32;--green2:#1f5948;--gold:#e5b85c;--cream:#f7f3e9;--ink:#20312b;--muted:#758078;--line:#e4e0d5}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:linear-gradient(130deg,var(--green),#23634e);color:white;padding:22px 16px;text-align:center}
+.brand{font-size:13px;color:#e8cf94;letter-spacing:2px}.logo{font-size:28px;font-weight:900;margin:7px 0}
+main{max-width:620px;margin:20px auto;padding:0 14px}.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 5px 20px #173c2b0b}
+h2{font-size:17px;margin:0 0 14px}.muted{color:var(--muted);font-size:12px;line-height:2}
+label{display:block;font-size:12px;color:var(--muted);margin:12px 0 7px}input{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fff;font:inherit;color:var(--ink)}
+button{border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:bold;cursor:pointer;background:var(--green2);color:white}.secondary{background:#eeeae0;color:var(--ink)}
+.profile-head{display:flex;align-items:center;gap:14px}.avatar{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:#e8d6a9;color:#493b1e;font-size:25px;font-weight:bold}.profile-name{font-weight:bold;font-size:18px}.phone{font-size:12px;color:var(--muted);direction:ltr;text-align:right;margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}.stat{background:#f6f7f3;border-radius:12px;padding:13px 5px;text-align:center}.stat b{display:block;font-size:21px;color:var(--green)}.stat span{font-size:11px;color:var(--muted)}
+.notice{background:#fff7e5;border:1px solid #efdfb8;border-radius:12px;padding:12px;font-size:12px;line-height:2;margin:12px 0}
+.hidden{display:none!important}.status{font-size:12px;line-height:2;margin-top:10px;color:var(--green)}
+footer{text-align:center;color:#8b938d;font-size:11px;padding:10px 0 28px}
+</style>
+</head>
+<body>
+<header><div class="brand">CAFE RASHEN</div><div class="logo">پروفایل بازیکن</div><div class="muted" style="color:#d4e2d9">دبرنا آنلاین</div></header>
+<main>
+<section class="panel" id="createPanel">
+<h2>ساخت پروفایل آزمایشی</h2>
+<p class="muted">این نسخه فقط برای بررسی ظاهر پروفایل است و اطلاعات را روی همین مرورگر نگه می‌دارد.</p>
+<label for="playerName">نام نمایشی</label><input id="playerName" maxlength="24" placeholder="نامی که دیگران می‌بینند">
+<label for="playerPhone">شماره موبایل</label><input id="playerPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="شماره موبایل">
+<div class="notice">ثبت‌نام آنلاین و ورود با رمز عبور هنوز فعال نیست. این صفحه رمز عبور نمی‌خواهد و برای اطلاعات واقعی ورود استفاده نکن.</div>
+<button id="saveBtn">ذخیره پروفایل آزمایشی</button>
+<div class="status" id="status" aria-live="polite"></div>
+</section>
+<section class="panel hidden" id="profilePanel">
+<div class="profile-head"><div class="avatar" id="avatar">؟</div><div><div class="profile-name" id="shownName"></div><div class="phone" id="shownPhone"></div><div class="muted" id="joined"></div></div></div>
+<div class="stats">
+<div class="stat"><b>۰</b><span>مسابقات</span></div>
+<div class="stat"><b>۰</b><span>بردها</span></div>
+<div class="stat"><b>۰٪</b><span>درصد برد</span></div>
+</div>
+<div class="notice">آمار فعلاً نمایشی است و پس از اتصال موتور مسابقه به حساب بازیکن، به‌صورت خودکار ثبت خواهد شد.</div>
+<div class="row"><button class="secondary" id="editBtn">ویرایش پروفایل</button><button class="secondary" id="clearBtn">پاک‌کردن این پروفایل از این دستگاه</button></div>
+</section>
+<p class="muted" style="text-align:center"><a href="./">بازگشت به صفحه مسابقه</a></p>
+</main>
+<footer>کافه راشن · پیش‌نمایش پروفایل محلی</footer>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='daberna_local_profile_v1';
+function maskPhone(value){const s=value.trim();if(s.length<5)return s;return s.slice(0,3)+'••••'+s.slice(-2)}
+function showProfile(p){
+$('createPanel').classList.add('hidden');$('profilePanel').classList.remove('hidden');
+$('shownName').textContent=p.name;$('shownPhone').textContent=maskPhone(p.phone);
+$('avatar').textContent=(p.name.trim()[0]||'؟').toUpperCase();
+$('joined').textContent='عضویت آزمایشی: '+new Date(p.joined).toLocaleDateString('fa-IR');
+}
+function load(){try{const p=JSON.parse(localStorage.getItem(KEY)||'null');if(p&&p.name&&p.phone)showProfile(p)}catch(e){localStorage.removeItem(KEY)}}
+$('saveBtn').addEventListener('click',()=>{
+const name=$('playerName').value.trim(),phone=$('playerPhone').value.trim();
+if(name.length<2){$('status').textContent='نام نمایشی را حداقل با ۲ حرف وارد کن.';return}
+if(phone.replace(/\D/g,'').length<8){$('status').textContent='شماره موبایل را بررسی کن.';return}
+const p={name,phone,joined:new Date().toISOString()};
+localStorage.setItem(KEY,JSON.stringify(p));showProfile(p);
+});
+$('editBtn').addEventListener('click',()=>{
+const p=JSON.parse(localStorage.getItem(KEY)||'null');if(!p)return;
+$('playerName').value=p.name;$('playerPhone').value=p.phone;
+$('profilePanel').classList.add('hidden');$('createPanel').classList.remove('hidden');
+});
+$('clearBtn').addEventListener('click',()=>{
+if(!confirm('پروفایل آزمایشی از همین مرورگر پاک شود؟'))return;
+localStorage.removeItem(KEY);$('profilePanel').classList.add('hidden');$('createPanel').classList.remove('hidden');
+$('playerName').value='';$('playerPhone').value='';
+});
+load();
+</script>
+</body>
+</html>
