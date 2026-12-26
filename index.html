@@ -230,7 +230,7 @@ otpForm.addEventListener('submit',async e=>{
   $('loginMessage').textContent='در حال تأیید کد...';
   try{
     const token=$('otpCode').value.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g,'');
-    if(!/^\d{6,10}$/.test(token))throw new Error('کد پیامک را درست وارد کن.');
+    if(!/^\d{6,10}$/.test(token))throw new Error('ورودی کد نامعتبر است؛ کد باید ۶ تا ۱۰ رقم انگلیسی یا فارسی باشد.');
     const session=await authRequest('verify',{type:'sms',phone:pendingOtpPhone,token});
     pendingOtpPhone='';
     otpForm.classList.add('hidden');
@@ -261,6 +261,7 @@ async function authRequest(path,body){
     if(code==='invalid_credentials')throw new Error('شماره موبایل یا رمز عبور اشتباه است.');
     if(code==='user_already_exists')throw new Error('این شماره قبلاً ثبت‌نام کرده است؛ از فرم ورود استفاده کن.');
     if(code==='phone_not_confirmed')throw new Error('شماره هنوز تأیید نشده است. وضعیت تأیید موبایل باید در تنظیمات Auth بررسی شود.');
+    if(path==='verify')throw new Error('پاسخ سرور هنگام تأیید کد (HTTP '+response.status+(code?', کد '+code:'')+'): '+msg);
     throw new Error(msg);
   }
   return data;
