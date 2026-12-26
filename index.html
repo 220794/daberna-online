@@ -71,11 +71,25 @@ window.speechSynthesis.resume();window.speechSynthesis.speak(msg);return true;
 }catch(e){console.warn('Speech unavailable',e);$('status').textContent='پخش صدای اعداد در مرورگر فعال نشد.';return false}
 }
 function announceNumber(n){speakPersian(numberWords(n));}
-function playNote(freq,when,duration){
-if(!audioCtx)return;const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sine';osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(.045,when+.08);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(when);osc.stop(when+duration+.03);
+function playNote(freq,when,duration,volume=.04,type='triangle'){
+if(!audioCtx)return;const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(volume,when+.025);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(when);osc.stop(when+duration+.03);
 }
 function musicPhrase(){
-if(!audioCtx||!musicOn)return;const now=audioCtx.currentTime;const chords=[[261.63,329.63,392,523.25],[220,261.63,329.63,440],[174.61,220,261.63,349.23],[196,246.94,293.66,392]];const chord=chords[Math.floor(Date.now()/6400)%chords.length];[0,2,1,3,2,1,0,2].forEach((v,i)=>playNote(chord[v],now+i*.38,.9));
+if(!audioCtx||!musicOn)return;
+const now=audioCtx.currentTime;
+const progressions=[
+[220,261.63,329.63,392],[196,246.94,293.66,392],
+[174.61,220,261.63,349.23],[196,246.94,293.66,392]
+];
+const chord=progressions[Math.floor(Date.now()/6400)%progressions.length];
+const beat=.24;
+for(let i=0;i<16;i++){
+const pattern=[0,2,1,3,2,1,3,2,0,2,1,3,2,1,2,3];
+const note=chord[pattern[i]];
+playNote(note,now+i*beat,.22,.025,'triangle');
+if(i%4===0)playNote(chord[0]/2,now+i*beat,.42,.035,'sine');
+if(i%2===1)playNote(note*2,now+i*beat,.12,.012,'sine');
+}
 }
 async function startMusic(){
 if(!musicOn)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended')await audioCtx.resume();clearInterval(musicTimer);musicPhrase();musicTimer=setInterval(musicPhrase,3200)}catch(e){console.warn('Audio unavailable',e)}
