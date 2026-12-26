@@ -59,16 +59,22 @@ const u=['','یک','دو','سه','چهار','پنج','شش','هفت','هشت','�
 const t=['','','بیست','سی','چهل','پنجاه','شصت','هفتاد','هشتاد','نود'];
 if(n<20)return u[n];const ten=Math.floor(n/10),one=n%10;return t[ten]+(one?' و '+u[one]:'');
 }
-let speechVoices=[];
+let speechVoices=[],numberAudio=null,speechFallbackTimer=null;
 function loadSpeechVoices(){if(!('speechSynthesis' in window))return;speechVoices=window.speechSynthesis.getVoices()||[]}
 if('speechSynthesis' in window){loadSpeechVoices();window.speechSynthesis.addEventListener?.('voiceschanged',loadSpeechVoices)}
+function speakWithBrowser(text){
+if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return false;
+try{loadSpeechVoices();const msg=new SpeechSynthesisUtterance(text);msg.lang='fa-IR';msg.rate=.84;msg.pitch=1;msg.volume=1;const voice=speechVoices.find(v=>/^fa([_-]|$)/i.test(v.lang));if(voice)msg.voice=voice;msg.onerror=()=>{clearTimeout(speechFallbackTimer);playPersianAudio(text)};window.speechSynthesis.resume();window.speechSynthesis.speak(msg);return true}catch(e){console.warn('Browser speech failed',e);return false}
+}
+function playPersianAudio(text){
+try{if(!numberAudio)numberAudio=new Audio();numberAudio.pause();numberAudio.src='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=fa&q='+encodeURIComponent(text);numberAudio.currentTime=0;const p=numberAudio.play();if(p&&p.catch)p.catch(()=>{$('status').textContent='صدای اعداد پخش نشد؛ اتصال اینترنت یا صدای گوشی را بررسی کن.'});return true}catch(e){console.warn('Persian audio failed',e);return false}
+}
 function speakPersian(text){
-if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){ $('status').textContent='مرورگر این دستگاه از پخش صدای گفتاری پشتیبانی نمی‌کند.';return false }
-try{
-loadSpeechVoices();const msg=new SpeechSynthesisUtterance(text);msg.lang='fa-IR';msg.rate=.82;msg.pitch=1;msg.volume=1;
-const faVoice=speechVoices.find(v=>/^fa([_-]|$)/i.test(v.lang));if(faVoice)msg.voice=faVoice;
-window.speechSynthesis.resume();window.speechSynthesis.speak(msg);return true;
-}catch(e){console.warn('Speech unavailable',e);$('status').textContent='پخش صدای اعداد در مرورگر فعال نشد.';return false}
+if(numberAudio){numberAudio.pause();numberAudio.currentTime=0}
+if('speechSynthesis' in window)window.speechSynthesis.cancel();
+const started=speakWithBrowser(text);
+if(started){clearTimeout(speechFallbackTimer);speechFallbackTimer=setTimeout(()=>{if(window.speechSynthesis&&window.speechSynthesis.speaking===false)playPersianAudio(text)},1800);return true}
+return playPersianAudio(text);
 }
 function announceNumber(n){speakPersian(numberWords(n));}
 function playNote(freq,when,duration,volume=.04,type='triangle'){
@@ -99,6 +105,6 @@ function start(){clearInterval(drawTimer);const count=+$('cardCount').value;cons
 function render(){const me=game.players[0];$('numberBoard').innerHTML=Array.from({length:90},(_,i)=>i+1).map(n=>'<div class="board-cell '+(game.called.includes(n)?'called':'')+'">'+fa(n)+'</div>').join('');const recent=game.called.slice(-5).reverse();$('calledBalls').innerHTML=Array.from({length:5},(_,i)=>recent[i]===undefined?'<span class="ball-placeholder"></span>':'<span class="ball '+(i===0?'latest':'')+'">'+fa(recent[i])+'</span>').join('');$('myCards').innerHTML=me.cards.map((card,i)=>'<div class="player-card"><div class="card-head"><span>کافه راشن · کارت '+fa(i+1)+'</span><span>۱۵ عدد</span></div><div class="card-grid">'+card.flat().map(n=>n===null?'<div class="cell empty"></div>':'<div class="cell '+(me.marks.includes(n)?'marked':'')+'">'+fa(n)+'</div>').join('')+'</div></div>').join('');}
 function finish(p){game.over=true;clearInterval(drawTimer);$('winner').classList.remove('hidden');$('winner').innerHTML='<b>🏆 '+p.name+' برنده شد!</b><div class="muted">با تکمیل یک کارت، مسابقه به پایان رسید.</div>';$('status').textContent='مسابقه تمام شد.';render()}
 function draw(){if(!game||game.over)return;const remaining=Array.from({length:90},(_,i)=>i+1).filter(n=>!game.called.includes(n));if(!remaining.length){clearInterval(drawTimer);$('status').textContent='همه اعداد خوانده شدند.';return}const n=remaining[Math.floor(Math.random()*remaining.length)];game.called.push(n);announceNumber(n);game.players.forEach(p=>{p.marks.push(n);p.cards.forEach(c=>{const nums=c.flat().filter(x=>x!==null);if(nums.every(x=>p.marks.includes(x)))p.done=true})});render();const winner=game.players.find(p=>p.done);if(winner)finish(winner);else $('status').textContent='عدد '+fa(n)+' خوانده شد.'}
-$('startBtn').addEventListener('click',start);$('musicBtn').addEventListener('click',async()=>{musicOn=!musicOn;$('musicBtn').textContent=musicOn?'♫ موسیقی: روشن':'♫ موسیقی: خاموش';$('musicBtn').setAttribute('aria-pressed',String(musicOn));if(musicOn)await startMusic();else stopMusic()});$('restartBtn').addEventListener('click',()=>{clearInterval(drawTimer);stopMusic();window.speechSynthesis?.cancel();$('game').classList.add('hidden');$('setup').classList.remove('hidden');game=null});
+$('startBtn').addEventListener('click',start);$('musicBtn').addEventListener('click',async()=>{musicOn=!musicOn;$('musicBtn').textContent=musicOn?'♫ موسیقی: روشن':'♫ موسیقی: خاموش';$('musicBtn').setAttribute('aria-pressed',String(musicOn));if(musicOn)await startMusic();else stopMusic()});$('restartBtn').addEventListener('click',()=>{clearInterval(drawTimer);stopMusic();window.speechSynthesis?.cancel();if(numberAudio){numberAudio.pause();numberAudio.currentTime=0}$('game').classList.add('hidden');$('setup').classList.remove('hidden');game=null});
 </script>
 </body></html>
