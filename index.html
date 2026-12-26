@@ -59,7 +59,7 @@ const u=['','یک','دو','سه','چهار','پنج','شش','هفت','هشت','�
 const t=['','','بیست','سی','چهل','پنجاه','شصت','هفتاد','هشتاد','نود'];
 if(n<20)return u[n];const ten=Math.floor(n/10),one=n%10;return t[ten]+(one?' و '+u[one]:'');
 }
-let speechVoices=[],numberAudio=null,speechFallbackTimer=null,numberAudioUnlocked=false;
+let speechVoices=[],numberAudio=null,numberAudioUnlocked=false;
 function unlockNumberAudio(){
 try{
 if(!numberAudio){numberAudio=new Audio();numberAudio.preload='auto'}
@@ -72,25 +72,22 @@ function loadSpeechVoices(){if(!('speechSynthesis' in window))return;speechVoice
 if('speechSynthesis' in window){loadSpeechVoices();window.speechSynthesis.addEventListener?.('voiceschanged',loadSpeechVoices)}
 function playPersianAudio(text){
 try{
-const audio=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=fa&q='+encodeURIComponent(text));
-audio.preload='auto';audio.volume=1;numberAudio=audio;
-audio.onerror=()=>{$('status').textContent='صدای آنلاین در دسترس نیست؛ تنظیمات صدای فارسی گوشی را بررسی کن.'};
-const p=audio.play();if(p&&p.catch)p.catch(e=>{$('status').textContent='پخش صدای آنلاین مسدود شد؛ دکمه تست صدا را بزن.';console.warn('Online Persian voice failed',e)});
+if(!numberAudio){numberAudio=new Audio();numberAudio.preload='auto'}
+numberAudio.pause();numberAudio.src='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=fa&q='+encodeURIComponent(text);
+numberAudio.currentTime=0;numberAudio.volume=1;numberAudio.muted=false;
+numberAudio.onerror=()=>{$('status').textContent='پخش صدای فارسی ناموفق بود؛ اتصال اینترنت یا محدودیت مرورگر مانع پخش شده است.'};
+const p=numberAudio.play();if(p&&p.catch)p.catch(e=>{$('status').textContent='مرورگر اجازه پخش صدای اعداد را نداد. یک بار دکمه تست صدا را لمس کن.';console.warn('Online Persian voice failed',e)});
 return true;
 }catch(e){console.warn('Persian audio failed',e);return false}
 }
 function speakPersian(text){
-clearTimeout(speechFallbackTimer);
-if('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window){
+const voice=speechVoices.find(v=>/^fa([_-]|$)/i.test(v.lang));
+if(voice&&'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window){
 try{
 window.speechSynthesis.cancel();
-const msg=new SpeechSynthesisUtterance(text);msg.lang='fa-IR';msg.rate=.88;msg.pitch=1;msg.volume=1;
-const voice=speechVoices.find(v=>/^fa([_-]|$)/i.test(v.lang));if(voice)msg.voice=voice;
-let started=false;
-msg.onstart=()=>{started=true;clearTimeout(speechFallbackTimer)};
-msg.onerror=()=>{if(!started)playPersianAudio(text)};
+const msg=new SpeechSynthesisUtterance(text);msg.lang=voice.lang||'fa-IR';msg.voice=voice;msg.rate=.88;msg.pitch=1;msg.volume=1;
+msg.onerror=()=>playPersianAudio(text);
 window.speechSynthesis.resume();window.speechSynthesis.speak(msg);
-speechFallbackTimer=setTimeout(()=>{if(!started){window.speechSynthesis.cancel();playPersianAudio(text)}},1800);
 return true;
 }catch(e){console.warn('Device speech failed',e)}
 }
