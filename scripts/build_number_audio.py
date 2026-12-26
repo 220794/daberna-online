@@ -45,7 +45,7 @@ def main():
             cues[str(n)] = {"start": cursor / params[2], "duration": duration}
             chunks.append(data)
             cursor += len(data) // frame_size
-            chunks.append(b"\\0" * (silence_frames * frame_size))
+            chunks.append(bytes(silence_frames * frame_size))
             cursor += silence_frames
 
     wav_out = ROOT / "numbers-sprite.wav"
