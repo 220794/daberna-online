@@ -47,7 +47,7 @@ footer{text-align:center;color:#8b938d;font-size:11px;padding:10px 0 28px}
 <div class="row" style="margin-top:16px"><button id="restartBtn">مسابقه جدید</button><button id="musicBtn" type="button" aria-pressed="true">♫ موسیقی: روشن</button></div>
 </section>
 </main>
-<footer>دبرنا آنلاین · نمونه اولیه برای آزمایش موتور بازی</footer>
+<footer>دبرنا آنلاین · نمونه اولیه برای آزمایش موتور بازی<br>موسیقی: “Vanguard” از Scott Buckley · مجوز Creative Commons Attribution 4.0 · <a href="https://www.scottbuckley.com.au/library/vanguard/" target="_blank" rel="noopener">اطلاعات و مجوز آهنگ</a></footer>
 <script>
 const $=id=>document.getElementById(id);
 let game=null, drawTimer=null, musicTimer=null, audioCtx=null, musicOn=true;
@@ -124,7 +124,7 @@ async function startMusic(){
 if(!musicOn)return;
 try{
 if(!anthemAudio){
-anthemAudio=new Audio('https://upload.wikimedia.org/wikipedia/commons/0/0a/%22America_the_Beautiful%22%2C_performed_by_the_United_States_Navy_Band.oga');
+anthemAudio=new Audio('https://www.scottbuckley.com.au/library/wp-content/uploads/2023/07/Vanguard.mp3');
 anthemAudio.loop=true;anthemAudio.preload='auto';anthemAudio.volume=.28;
 }
 await anthemAudio.play();
