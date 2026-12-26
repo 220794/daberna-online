@@ -229,8 +229,8 @@ otpForm.addEventListener('submit',async e=>{
   const b=otpForm.querySelector('button[type="submit"]');b.disabled=true;
   $('loginMessage').textContent='در حال تأیید کد...';
   try{
-    const token=$('otpCode').value.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\\s/g,'');
-    if(!/^\\d{6,10}$/.test(token))throw new Error('کد پیامک را درست وارد کن.');
+    const token=$('otpCode').value.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g,'');
+    if(!/^\d{6,10}$/.test(token))throw new Error('کد پیامک را درست وارد کن.');
     const session=await authRequest('verify',{type:'sms',phone:pendingOtpPhone,token});
     pendingOtpPhone='';
     otpForm.classList.add('hidden');
