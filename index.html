@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#153d32">
+<title>دبرنا آنلاین | کافه راشن</title>
+<style>
+:root{--green:#153d32;--green2:#1f5948;--gold:#e5b85c;--cream:#f7f3e9;--ink:#20312b;--muted:#758078;--line:#e4e0d5;--red:#b94a45}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:linear-gradient(130deg,var(--green),#23634e);color:white;padding:22px 16px 26px;text-align:center}
+.brand{font-size:13px;color:#e8cf94;letter-spacing:2px}.logo{font-size:32px;font-weight:900;margin:7px 0}.subtitle{font-size:13px;color:#d4e2d9}
+main{max-width:980px;margin:20px auto;padding:0 14px}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:0 5px 20px #173c2b0b}
+h2{font-size:17px;margin:0 0 14px}.muted{color:var(--muted);font-size:12px;line-height:1.9}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.field{flex:1;min-width:130px}label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fff;font:inherit;color:var(--ink)}
+button{border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:bold;cursor:pointer;background:var(--green2);color:white}button.secondary{background:#edf2ed;color:var(--green)}button:disabled{opacity:.45;cursor:not-allowed}
+.rule{background:#f5f7f2;border-radius:12px;padding:12px;font-size:12px;line-height:2;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f6f7f3;border-radius:12px;padding:11px;text-align:center}.stat b{display:block;font-size:20px;color:var(--green)}.stat span{font-size:11px;color:var(--muted)}
+.game-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.balls{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}.ball{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#f0eee7;border:1px solid var(--line);font-weight:bold;font-size:13px}.ball.called{background:var(--green2);color:white;border-color:var(--green2)}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:430px;margin:12px auto}.cell{aspect-ratio:1;border:1px solid var(--line);border-radius:9px;display:grid;place-items:center;font-weight:bold;background:#fff;font-size:14px}.cell.marked{background:#dcece1;color:#16543d;border-color:#83b79a;text-decoration:line-through}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.player{border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12px}.player strong{display:block;margin-bottom:5px}.player small{color:var(--muted)}.player.winner{border-color:var(--gold);background:#fff9e9}
+.status{font-size:13px;font-weight:bold;color:var(--green);min-height:22px}.hidden{display:none!important}.winnerbox{text-align:center;background:#fff8e6;border:1px solid #efd99d;border-radius:14px;padding:15px;margin-top:12px}.winnerbox b{font-size:20px;color:#805b13}
+footer{text-align:center;color:#8b938d;font-size:11px;padding:10px 0 28px}
+@media(max-width:520px){header{padding:18px 12px}.logo{font-size:27px}.panel{padding:14px}.board{gap:4px}.cell{font-size:12px}.ball{width:33px;height:33px}}
+</style>
+</head>
+<body>
+<header><div class="brand">CAFE RASHEN</div><div class="logo">دبرنا آنلاین</div><div class="subtitle">نسخه آزمایشی · اتاق بازی ۱۰ نفره</div></header>
+<main>
+<section class="panel" id="setup">
+<h2>ساخت مسابقه آزمایشی</h2>
+<div class="row">
+<div class="field"><label for="nickname">نام بازیکن شما</label><input id="nickname" maxlength="18" value="بازیکن ۱"></div>
+<div class="field"><label for="cardCount">تعداد کارت شما</label><select id="cardCount"><option value="1">۱ کارت</option><option value="2">۲ کارت</option><option value="3">۳ کارت</option></select></div>
+</div>
+<div class="rule">قانون برد: هر بازیکنی که تمام خانه‌های <b>یکی از کارت‌هایش</b> را تکمیل کند، برنده مسابقه است. برای تست اولیه، ۹ بازیکن آزمایشی کنار شما قرار می‌گیرند تا حداقل ۱۰ نفر کامل شود.</div>
+<button id="startBtn">شروع مسابقه ۱۰ نفره</button>
+</section>
+<section class="panel hidden" id="game">
+<div class="game-top"><h2>مسابقه در حال اجرا</h2><span class="muted" id="roundLabel">۱۰ بازیکن</span></div>
+<div class="stats"><div class="stat"><b id="calledCount">۰</b><span>عددهای اعلام‌شده</span></div><div class="stat"><b id="myProgress">۰٪</b><span>پیشرفت کارت اول</span></div><div class="stat"><b id="playersCount">۱۰</b><span>بازیکنان</span></div></div>
+<h2 style="margin-top:18px">عددهای اعلام‌شده</h2><div class="balls" id="calledBalls"></div>
+<div class="row" style="justify-content:space-between"><span class="muted">کارت شما · کارت اول</span><button id="drawBtn">اعلام عدد بعدی</button></div>
+<div class="board" id="myBoard"></div>
+<div class="status" id="status" aria-live="polite">مسابقه آماده است.</div>
+<div id="winner" class="winnerbox hidden"></div>
+<h2 style="margin-top:20px">وضعیت بازیکنان</h2><div class="players" id="players"></div>
+<div class="row" style="margin-top:16px"><button class="secondary" id="restartBtn">مسابقه جدید</button></div>
+</section>
+</main>
+<footer>دبرنا آنلاین · نمونه اولیه برای آزمایش موتور بازی</footer>
+<script>
+const $=id=>document.getElementById(id);
+let game=null;
+const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
+function makeCard(){const nums=[];while(nums.length<25){const n=1+Math.floor(Math.random()*90);if(!nums.includes(n))nums.push(n)}return nums}
+function makePlayer(name,isMe=false,count=1){return{name,isMe,cards:Array.from({length:count},makeCard),marks:[],done:false}}
+function start(){const count=+$('cardCount').value;const me=makePlayer($('nickname').value.trim()||'شما',true,count);const bots=Array.from({length:9},(_,i)=>makePlayer('بازیکن آزمایشی '+(i+2),false,1+Math.floor(Math.random()*2)));game={players:[me,...bots],called:[],over:false};$('setup').classList.add('hidden');$('game').classList.remove('hidden');$('winner').classList.add('hidden');$('status').textContent='مسابقه شروع شد؛ عددها را یکی‌یکی اعلام کن.';render()}
+function render(){const me=game.players[0];$('calledCount').textContent=fa(game.called.length);$('playersCount').textContent=fa(game.players.length);$('roundLabel').textContent=fa(game.players.length)+' بازیکن';const board=me.cards[0];const marked=me.marks.filter(n=>board.includes(n)).length;$('myProgress').textContent=fa(Math.round(marked/25*100))+'٪';$('calledBalls').innerHTML=game.called.map(n=>'<span class="ball called">'+fa(n)+'</span>').join('');$('myBoard').innerHTML=board.map(n=>'<div class="cell '+(me.marks.includes(n)?'marked':'')+'">'+fa(n)+'</div>').join('');$('players').innerHTML=game.players.map(p=>{const best=Math.max(...p.cards.map(c=>p.marks.filter(n=>c.includes(n)).length));return '<div class="player '+(p.done?'winner':'')+'"><strong>'+p.name+(p.isMe?' (شما)':'')+'</strong><small>'+fa(best)+'/۲۵ خانه · '+(p.done?'تکمیل کارت':'در حال بازی')+'</small></div>'}).join('');$('drawBtn').disabled=game.over||game.called.length>=90}
+function finish(p){game.over=true;$('winner').classList.remove('hidden');$('winner').innerHTML='<b>🏆 '+p.name+' برنده شد!</b><div class="muted">با تکمیل یک کارت، مسابقه به پایان رسید.</div>';$('status').textContent='مسابقه تمام شد.';render()}
+function draw(){if(!game||game.over)return;const remaining=Array.from({length:90},(_,i)=>i+1).filter(n=>!game.called.includes(n));if(!remaining.length)return;const n=remaining[Math.floor(Math.random()*remaining.length)];game.called.push(n);game.players.forEach(p=>{if(Math.random()<(p.isMe?1:.82))p.marks.push(n);p.cards.forEach(c=>{if(c.every(x=>p.marks.includes(x)))p.done=true})});render();const winner=game.players.find(p=>p.done);if(winner)finish(winner);else $('status').textContent='عدد '+fa(n)+' اعلام شد.'}
+$('startBtn').addEventListener('click',start);$('drawBtn').addEventListener('click',draw);$('restartBtn').addEventListener('click',()=>{$('game').classList.add('hidden');$('setup').classList.remove('hidden');game=null});
+</script>
+</body></html>
