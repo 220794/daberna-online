@@ -94,17 +94,29 @@ function musicPhrase(){
 if(!audioCtx||!musicOn)return;
 const now=audioCtx.currentTime;
 const progressions=[
-[220,261.63,329.63,392],[196,246.94,293.66,392],
-[174.61,220,261.63,349.23],[196,246.94,293.66,392]
+[110,146.83,174.61,220],[98,130.81,164.81,196],
+[87.31,116.54,146.83,174.61],[98,130.81,146.83,196]
 ];
 const chord=progressions[Math.floor(Date.now()/6400)%progressions.length];
-const beat=.24;
+const beat=.20;
+const pulse=[0,2,1,2,0,2,3,2,0,2,1,2,3,2,1,2];
 for(let i=0;i<16;i++){
-const pattern=[0,2,1,3,2,1,3,2,0,2,1,3,2,1,2,3];
-const note=chord[pattern[i]];
-playNote(note,now+i*beat,.22,.025,'triangle');
-if(i%4===0)playNote(chord[0]/2,now+i*beat,.42,.035,'sine');
-if(i%2===1)playNote(note*2,now+i*beat,.12,.012,'sine');
+const t=now+i*beat;
+const note=chord[pulse[i]];
+// Bold cinematic brass-like ostinato
+playNote(note*2,t,.34,.018,'sawtooth');
+if(i%2===0)playNote(note*1.5,t,.28,.009,'sawtooth');
+// Deep orchestral drum / timpani pulse
+if(i%4===0){
+const drum=audioCtx.createOscillator(),g=audioCtx.createGain();
+drum.type='sine';drum.frequency.setValueAtTime(92,t);drum.frequency.exponentialRampToValueAtTime(38,t+.22);
+g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.34);
+drum.connect(g);g.connect(audioCtx.destination);drum.start(t);drum.stop(t+.36);
+}
+// Wide, sustained heroic chord
+if(i===0||i===8){
+chord.forEach((f,j)=>playNote(f*2,t,.92,.012,j===0?'sawtooth':'triangle'));
+}
 }
 }
 async function startMusic(){
