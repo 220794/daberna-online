@@ -58,6 +58,20 @@ body{min-height:100vh;background:radial-gradient(circle at 15% 15%,#34765c 0,#17
 .profile-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .profile-actions button{flex:1;min-width:120px}
 .profile-edit{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+
+/* Top navigation and slide-out menu */
+.app-toolbar{display:flex;justify-content:flex-start;align-items:center;margin:0 0 12px}
+.menu-toggle{width:46px;height:44px;padding:8px;background:var(--green);display:grid;place-items:center;gap:4px;border-radius:12px;box-shadow:0 3px 10px #173c2b22}
+.menu-toggle span{display:block;width:22px;height:2px;background:#fff;border-radius:2px}
+.drawer-backdrop{position:fixed;inset:0;background:#071b15a8;z-index:1000;opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
+.drawer-backdrop.open{opacity:1;visibility:visible}
+.side-drawer{position:fixed;z-index:1001;top:0;right:0;width:min(82vw,320px);height:100dvh;background:#fffdf7;box-shadow:-12px 0 35px #0003;padding:22px 18px;transform:translateX(105%);transition:transform .24s ease;display:flex;flex-direction:column;gap:12px}
+.side-drawer.open{transform:translateX(0)}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--line);color:var(--green);font-weight:900}
+.drawer-close{background:#edf1eb;color:var(--green);padding:8px 12px}
+.drawer-profile{width:100%;text-align:right;background:#f2f5ef;color:var(--green);padding:15px;border:1px solid #dfe8df}
+.drawer-note{font-size:11px;color:var(--muted);line-height:1.9}
+
 </style>
 </head>
 <body>
@@ -94,6 +108,13 @@ body{min-height:100vh;background:radial-gradient(circle at 15% 15%,#34765c 0,#17
 </section>
 
 <main id="appMain" class="hidden">
+<div class="app-toolbar"><button class="menu-toggle" id="menuToggle" type="button" aria-label="باز کردن منو" aria-expanded="false"><span></span><span></span><span></span></button></div>
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="side-drawer" id="sideDrawer" aria-label="منوی اصلی" aria-hidden="true">
+  <div class="drawer-head"><span>منوی دبرنا</span><button class="drawer-close" id="drawerClose" type="button" aria-label="بستن منو">✕</button></div>
+  <button class="drawer-profile" id="drawerProfileBtn" type="button">👤 پروفایل من</button>
+  <div class="drawer-note">مشاهده کد بازیکن و اطلاعات حساب</div>
+</aside>
 <section class="panel hidden" id="profilePanel">
   <h2>پروفایل بازیکن</h2>
   <div class="profile-top">
@@ -315,6 +336,18 @@ function showPlayerProfile(){
   $('game').classList.add('hidden');
   $('profilePanel').classList.remove('hidden');
 }
+const menuToggle=$('menuToggle'),sideDrawer=$('sideDrawer'),drawerBackdrop=$('drawerBackdrop');
+function setDrawer(open){
+  sideDrawer.classList.toggle('open',open);
+  drawerBackdrop.classList.toggle('open',open);
+  sideDrawer.setAttribute('aria-hidden',String(!open));
+  menuToggle.setAttribute('aria-expanded',String(open));
+}
+menuToggle.addEventListener('click',()=>setDrawer(!sideDrawer.classList.contains('open')));
+$('drawerClose').addEventListener('click',()=>setDrawer(false));
+drawerBackdrop.addEventListener('click',()=>setDrawer(false));
+$('drawerProfileBtn').addEventListener('click',()=>{setDrawer(false);showPlayerProfile();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setDrawer(false);});
 $('profileBtn').addEventListener('click',showPlayerProfile);
 $('profileBtnGame').addEventListener('click',showPlayerProfile);
 $('closeProfileBtn').addEventListener('click',()=>{
