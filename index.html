@@ -55,9 +55,9 @@ body{min-height:100vh;background:radial-gradient(circle at 15% 15%,#34765c 0,#17
   <div class="login-box">
     <div class="login-brand">CAFE RASHEN</div>
     <div class="login-title">دبرنا آنلاین</div>
-    <div class="login-sub">برای ورود به بازی، وارد حساب خود شوید</div>
+    <div class="login-sub">برای ورود به بازی، وارد حساب خود شوید<br>ورود آزمایشی: نام کاربری <b>test</b> و رمز <b>test</b></div>
     <form id="loginForm">
-      <div class="login-field"><label for="loginPhone">شماره تلفن</label><input id="loginPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="مثلاً 09123456789" required></div>
+      <div class="login-field"><label for="loginPhone">شماره تلفن یا نام کاربری آزمایشی</label><input id="loginPhone" name="phone" type="text" inputmode="text" autocomplete="username" placeholder="شماره تلفن یا test" required></div>
       <div class="login-field"><label for="loginPassword">رمز عبور</label><input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="رمز عبور" required></div>
       <button class="login-submit" type="submit">ورود</button>
     </form>
@@ -291,8 +291,18 @@ loginForm.addEventListener('submit',async e=>{
   const button=loginForm.querySelector('button[type="submit"]');
   button.disabled=true;$('loginMessage').textContent='در حال بررسی حساب...';
   try{
-    const phone=normalizePhone($('loginPhone').value);
-    const session=await authRequest('token?grant_type=password',{phone,password:$('loginPassword').value});
+    const loginName=$('loginPhone').value.trim().toLowerCase();
+    const loginPassword=$('loginPassword').value;
+    if(loginName==='test'&&loginPassword==='test'){
+      $('nickname').value='test';
+      $('loginScreen').classList.add('hidden');
+      $('appMain').classList.remove('hidden');
+      $('loginMessage').textContent='';
+      $('status').textContent='ورود آزمایشی فعال است؛ این حساب به احراز هویت و کیف پول واقعی متصل نیست.';
+      return;
+    }
+    const phone=normalizePhone(loginName);
+    const session=await authRequest('token?grant_type=password',{phone,password:loginPassword});
     await openPlayerSession(session);
   }catch(error){$('loginMessage').textContent=error.message||'ورود انجام نشد.';}
   finally{button.disabled=false;}
