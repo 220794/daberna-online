@@ -137,7 +137,7 @@ body{min-height:100vh;background:radial-gradient(circle at 15% 15%,#34765c 0,#17
 <div class="status" id="status" aria-live="polite">مسابقه آماده است.</div>
 <div id="winner" class="winnerbox hidden"></div>
 
-<div class="row" style="margin-top:16px"><button id="restartBtn">مسابقه جدید</button><button id="musicBtn" type="button" aria-pressed="true">♫ موسیقی: روشن</button></div>
+<div class="row" style="margin-top:16px"><button id="profileBtnGame" type="button">پروفایل من</button><button id="restartBtn">مسابقه جدید</button><button id="musicBtn" type="button" aria-pressed="true">♫ موسیقی: روشن</button></div>
 </section>
 </main>
 <footer>دبرنا آنلاین · نمونه اولیه برای آزمایش موتور بازی<br>موسیقی: “Vanguard” از Scott Buckley · مجوز Creative Commons Attribution 4.0 · <a href="https://www.scottbuckley.com.au/library/vanguard/" target="_blank" rel="noopener">اطلاعات و مجوز آهنگ</a></footer>
@@ -315,6 +315,7 @@ function showPlayerProfile(){
   $('profilePanel').classList.remove('hidden');
 }
 $('profileBtn').addEventListener('click',showPlayerProfile);
+$('profileBtnGame').addEventListener('click',showPlayerProfile);
 $('closeProfileBtn').addEventListener('click',()=>{
   $('profilePanel').classList.add('hidden');
   $(returnFromProfile==='game'?'game':'setup').classList.remove('hidden');
