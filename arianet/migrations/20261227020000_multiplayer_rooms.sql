@@ -95,7 +95,7 @@ begin
       end if;
     end loop;
 
-    select count(distinct x) into v_distinct_count from unnest(v_card_numbers) as x;
+    select count(distinct value) into v_distinct_count from unnest(v_card_numbers) as numbers(value);
     if cardinality(v_card_numbers) <> 15 or v_distinct_count <> 15 then
       return false;
     end if;
