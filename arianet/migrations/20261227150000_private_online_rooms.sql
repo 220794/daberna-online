@@ -216,6 +216,8 @@ begin
   if auth.uid() is null or not public.is_daberna_room_member(p_room_id) then
     raise exception 'room_membership_required';
   end if;
+  perform 1 from public.daberna_rooms where id=p_room_id and status='playing' for update;
+  if not found then raise exception 'room_not_playing'; end if;
 
   for v_call in
     select number from public.daberna_room_calls
@@ -323,13 +325,11 @@ declare
   v_winner uuid;
 begin
   if auth.uid() is null then raise exception 'authentication_required'; end if;
+  perform 1 from public.daberna_rooms where id=p_room_id and status='playing' for update;
+  if not found then raise exception 'room_not_playing'; end if;
   select * into v_member from public.daberna_room_members
   where room_id = p_room_id and user_id = auth.uid() for update;
   if not found then raise exception 'room_membership_required'; end if;
-
-  if not exists (select 1 from public.daberna_rooms where id = p_room_id and status = 'playing') then
-    raise exception 'room_not_playing';
-  end if;
 
   select * into v_call from public.daberna_room_calls
   where room_id = p_room_id and number = p_number;
