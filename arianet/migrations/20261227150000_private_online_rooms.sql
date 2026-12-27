@@ -89,7 +89,7 @@ begin
   if v_name is null then raise exception 'profile_required'; end if;
 
   loop
-    v_code := upper(substr(encode(gen_random_bytes(8), 'hex'), 1, 6));
+    v_code := upper(substr(md5(gen_random_uuid()::text), 1, 6));
     begin
       insert into public.daberna_rooms(code, host_id)
       values (v_code, v_user) returning * into v_room;
