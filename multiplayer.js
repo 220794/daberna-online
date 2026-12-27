@@ -71,6 +71,8 @@
     const winnerIds = Array.isArray(room.winner_user_ids) ? room.winner_user_ids : (room.winner_user_id ? [room.winner_user_id] : []);
     const mine = players.find(p => p.user_id === userId());
     const isHost = room.host_user_id === userId();
+    const hostIsPresent = players.some(p => p.user_id === room.host_user_id);
+    const canStart = room.status === 'waiting' && (isHost || !hostIsPresent);
     el('roomCodeValue').textContent = room.code;
     el('roundLabel').textContent = fa(players.length) + ' از ۱۰ بازیکن';
     el('numberBoard').innerHTML = Array.from({ length: 90 }, (_, i) => i + 1)
@@ -100,7 +102,7 @@
         ' · ' + fa(Number(p.card_count || 0)) + ' کارت</small></div>';
     }).join('');
 
-    el('hostStartBtn').classList.toggle('hidden', !isHost || room.status !== 'waiting');
+    el('hostStartBtn').classList.toggle('hidden', !canStart);
     el('hostStartBtn').disabled = players.length < 2;
     el('winner').classList.toggle('hidden', room.status !== 'finished');
     if (room.status === 'finished') {
@@ -110,11 +112,13 @@
         : 'مسابقه پایان یافت.';
       el('status').textContent = 'مسابقه تمام شد؛ ' + fa(called.length) + ' عدد خوانده شد.';
     } else if (room.status === 'playing') {
-      el('status').textContent = isHost ? 'مسابقه زنده است؛ قرعه‌کشی هر ۴ ثانیه انجام می‌شود.' : 'مسابقه زنده است؛ اعداد به‌صورت خودکار همگام می‌شوند.';
+      el('status').textContent = 'مسابقه زنده است؛ قرعه‌کشی خودکار و مستقل از سازنده اتاق ادامه دارد.';
     } else {
-      el('status').textContent = isHost
-        ? (players.length < 2 ? 'کد اتاق را برای دوستانت بفرست؛ شروع از ۲ بازیکن.' : 'بازیکنان آماده‌اند؛ می‌توانی مسابقه را شروع کنی.')
-        : 'به اتاق پیوستی؛ منتظر شروع میزبان بمان.';
+      el('status').textContent = !hostIsPresent
+        ? (players.length < 2 ? 'سازنده اتاق خارج شده؛ برای شروع حداقل دو بازیکن لازم است.' : 'سازنده اتاق خارج شده؛ هر بازیکن می‌تواند مسابقه را شروع کند.')
+        : (isHost
+          ? (players.length < 2 ? 'کد اتاق را برای دوستانت بفرست؛ شروع از ۲ بازیکن.' : 'بازیکنان آماده‌اند؛ می‌توانی مسابقه را شروع کنی.')
+          : 'به اتاق پیوستی؛ منتظر شروع سازنده اتاق بمان.');
     }
 
     if (called.length > state.lastCalled) {
@@ -122,7 +126,7 @@
       if (latest) announceNumber(latest);
     }
     state.lastCalled = called.length;
-    if (room.status === 'playing' && isHost) startDrawLoop();
+    if (room.status === 'playing') startDrawLoop();
     else stopDrawLoop();
   }
 
@@ -156,9 +160,8 @@
         const next = await rpc('draw_daberna_number', { p_code: state.room.code });
         renderRoom(next);
       } catch (error) {
-        // Stop the previous host's draw loop immediately. Polling will
-        // discover the current host and renderRoom will start the right loop.
-        stopDrawLoop();
+        // Every connected member may request a draw. The database serializes
+        // requests and permits only one new number per four-second window.
         el('status').textContent = error.message;
       } finally {
         state.busy = false;
@@ -248,7 +251,7 @@
 
   el('restartBtn').addEventListener('click', async () => {
     const code = roomCode();
-    // Stop local activity before asking the server to transfer host ownership.
+    // Stop local activity before leaving. Room ownership is never transferred.
     stopPolling();
     stopDrawLoop();
     if (code && token()) {
