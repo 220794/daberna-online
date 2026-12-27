@@ -143,7 +143,8 @@ body{min-height:100vh;background:radial-gradient(circle at 15% 15%,#34765c 0,#17
 <footer>دبرنا آنلاین · نمونه اولیه برای آزمایش موتور بازی<br>موسیقی: “Vanguard” از Scott Buckley · مجوز Creative Commons Attribution 4.0 · <a href="https://www.scottbuckley.com.au/library/vanguard/" target="_blank" rel="noopener">اطلاعات و مجوز آهنگ</a></footer>
 <script>
 const $=id=>document.getElementById(id);
-let game=null, drawTimer=null, musicTimer=null, audioCtx=null, musicOn=true;\nlet currentSession=null,currentUser=null,currentProfile=null,returnFromProfile='setup';
+let game=null, drawTimer=null, musicTimer=null, audioCtx=null, musicOn=true;
+let currentSession=null,currentUser=null,currentProfile=null,returnFromProfile='setup';
 const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
 function makeCard(){const grid=Array.from({length:3},()=>Array(9).fill(null));const chosen=Array.from({length:3},()=>[0,1,2,3,4,5,6,7,8].sort(()=>Math.random()-.5).slice(0,5));for(let c=0;c<9;c++){const rows=[0,1,2].filter(r=>chosen[r].includes(c));const min=c===0?1:c*10;const max=c===8?90:c*10+9;const vals=[];while(vals.length<rows.length){const n=min+Math.floor(Math.random()*(max-min+1));if(!vals.includes(n))vals.push(n)}vals.sort((a,b)=>a-b);rows.sort((a,b)=>a-b).forEach((r,i)=>grid[r][c]=vals[i])}return grid}
 function makePlayer(name,isMe=false,count=1){return{name,isMe,cards:Array.from({length:count},makeCard),marks:[],done:false}}
@@ -341,7 +342,8 @@ $('saveProfileBtn').addEventListener('click',async()=>{
   }catch(error){$('profileMessage').textContent=error.message||'خطا در ذخیره نام.';}
   finally{button.disabled=false;}
 });
-\nfunction normalizePhone(value){
+
+function normalizePhone(value){
   const digits=String(value||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
   const compact=digits.replace(/[\s()-]/g,'');
   if(/^09\d{9}$/.test(compact))return '+98'+compact.slice(1);
