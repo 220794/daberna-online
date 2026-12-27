@@ -395,7 +395,7 @@ footer{color:#e5d1b4}
 <div class="field"><label for="cardCount">تعداد کارت شما</label><select id="cardCount"><option value="1">۱ کارت</option><option value="2">۲ کارت</option><option value="3">۳ کارت</option></select></div>
 </div>
 <div class="rule">قرعه‌کشی به‌صورت خودکار هر ۷ ثانیه انجام می‌شود. هر عدد فقط یک‌بار خوانده می‌شود. تکمیل تمام ۱۵ عدد هر یک از کارت‌ها برای برد کافی است.</div>
-<div class="row" style="margin-top:12px"><button id="profileBtn" type="button">پروفایل من</button><button id="startBtn">بازی آزمایشی با ربات‌ها</button><button id="testSoundBtn" type="button">🔊 تست صدای اعداد</button></div>
+<div class="row" style="margin-top:12px"><button id="profileBtn" type="button">پروفایل من</button><button id="startBtn">بازی آزمایشی با ربات‌ها</button><button id="testSoundBtn" type="button">🔊 تست صدای اعداد</button><button id="setupHomeBtn" type="button">بازگشت به صفحه اصلی</button></div>
 <div class="rule">برای بازی با دوستانت، یک میز خصوصی بساز یا با کد میز وارد شو. ظرفیت هر میز ۲۰ نفر است.</div>
 <div class="row"><button id="openOnlineBtn" type="button">🌐 ساخت میز / پیوستن به میز آنلاین</button></div>
 </section>
@@ -565,6 +565,7 @@ $('startBtn').addEventListener('click',start);$('testSoundBtn').addEventListener
 
 
 $('lobbyPracticeBtn').addEventListener('click',()=>{$('homeLobby').classList.add('hidden');$('setup').classList.remove('hidden');});
+$('setupHomeBtn').addEventListener('click',()=>{$('setup').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
 $('lobbyCreateRoomBtn').addEventListener('click',()=>{openOnlineLobby();$('onlineCreateJoin').classList.remove('hidden');$('createRoomBtn').click();});
 $('lobbyJoinRoomBtn').addEventListener('click',()=>{openOnlineLobby();$('joinRoomCode').focus();});
 $('lobbyProfileBtn').addEventListener('click',showPlayerProfile);
@@ -995,7 +996,7 @@ async function leaveOnlineRoom(){
   try{
     await onlineRpc('leave_daberna_room',{p_room_id:onlineRoomId});
     clearInterval(onlinePollTimer);onlinePollTimer=null;onlineRoomId=null;
-    $('onlineLobby').classList.add('hidden');$('onlineGame').classList.add('hidden');$('setup').classList.remove('hidden');
+    $('onlineLobby').classList.add('hidden');$('onlineGame').classList.add('hidden');$('homeLobby').classList.remove('hidden');
   }catch(e){$('onlineLobbyStatus').textContent=e.message||'خروج از میز انجام نشد.';}
   finally{if(b)b.disabled=false;}
 }
