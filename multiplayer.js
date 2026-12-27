@@ -201,7 +201,12 @@
     }
   });
 
-  el('restartBtn').addEventListener('click', () => {
+  el('restartBtn').addEventListener('click', async () => {
+    const code = roomCode();
+    if (code && token()) {
+      try { await rpc('leave_daberna_room', { p_code: code }); }
+      catch (error) { console.warn('Room leave failed:', error); }
+    }
     stopPolling();
     stopDrawLoop();
     state.room = null;
