@@ -231,7 +231,7 @@ footer{color:#7d8798}
   <div class="row hidden" id="onlineRoomActions">
     <button id="copyRoomCodeBtn" type="button">کپی کد میز</button>
     <button id="onlineStartBtn" type="button">شروع بازی</button>
-    <button id="onlineLeaveBtn" type="button">خروج از میز</button>
+    <button id="onlineLeaveBtn" type="button">خروج از میز</button><button id="onlineReturnGameBtn" class="hidden" type="button">بازگشت به مسابقه</button>
   </div>
   <h2 class="hidden" id="onlinePlayersTitle">بازیکنان حاضر</h2>
   <div class="players" id="onlinePlayers"></div>
@@ -604,6 +604,7 @@ function onlineConnectRealtime(){
     .on('presence',{event:'sync'},onlineReconcileCoordinator)
     .subscribe(async status=>{
       if(status==='SUBSCRIBED'){
+        clearInterval(onlinePollTimer);onlinePollTimer=null;
         await onlineChannel.track({username:currentProfile?.username||'بازیکن'});
         await onlinePoll();
       }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
@@ -714,7 +715,7 @@ function renderOnlineState(state){
   $('onlinePlayers').innerHTML=members.map((m,i)=>'<div class="player"><strong>'+String(m.username).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+(m.user_id===room.host_id?' 👑':'')+'</strong><small>'+(m.user_id===currentUser.id?'شما':'بازیکن '+fa(i+1))+'</small></div>').join('');
   $('onlineStartBtn').classList.toggle('hidden',!(room.status==='waiting'&&room.host_id===currentUser.id));
   $('onlineStartBtn').disabled=members.length<2;
-  $('onlineLeaveBtn').classList.toggle('hidden',room.status!=='waiting');
+  $('onlineLeaveBtn').classList.toggle('hidden',room.status!=='waiting');$('onlineReturnGameBtn').classList.toggle('hidden',room.status==='waiting');
   $('onlineLobbyStatus').textContent=room.status==='waiting'?'منتظر بازیکنان هستیم؛ میزبان با حضور حداقل ۲ نفر می‌تواند شروع کند.':room.status==='playing'?'بازی شروع شده است.':'این مسابقه به پایان رسیده است.';
   if(room.status==='playing'||room.status==='finished'){
     $('onlineLobby').classList.add('hidden');$('onlineGame').classList.remove('hidden');
@@ -779,6 +780,7 @@ $('createRoomBtn').addEventListener('click',createOnlineRoom);
 $('joinRoomBtn').addEventListener('click',joinOnlineRoom);
 $('onlineStartBtn').addEventListener('click',startOnlineRoom);
 $('onlineLeaveBtn').addEventListener('click',leaveOnlineRoom);
+$('onlineReturnGameBtn').addEventListener('click',()=>{$('onlineLobby').classList.add('hidden');$('onlineGame').classList.remove('hidden');});
 $('onlineGameLeaveBtn').addEventListener('click',()=>{$('onlineGame').classList.add('hidden');$('onlineLobby').classList.remove('hidden');});
 $('copyRoomCodeBtn').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(onlineRoomCode);$('onlineLobbyStatus').textContent='کد میز کپی شد.';}
