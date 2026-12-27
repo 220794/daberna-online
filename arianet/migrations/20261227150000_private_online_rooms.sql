@@ -70,6 +70,39 @@ create policy "Room members can read called numbers"
   on public.daberna_room_calls for select to authenticated
   using (public.is_daberna_room_member(room_id));
 
+
+create or replace function public.is_valid_daberna_card(p_card jsonb)
+returns boolean
+language plpgsql immutable
+set search_path = public, pg_temp
+as $$
+declare
+  v_row jsonb;
+  v_cell jsonb;
+  v_numbers integer[] := '{}';
+  v_number integer;
+begin
+  if jsonb_typeof(p_card) <> 'array' or jsonb_array_length(p_card) <> 3 then return false; end if;
+  for v_row in select value from jsonb_array_elements(p_card)
+  loop
+    if jsonb_typeof(v_row) <> 'array' or jsonb_array_length(v_row) <> 9 then return false; end if;
+    for v_cell in select value from jsonb_array_elements(v_row)
+    loop
+      if v_cell <> 'null'::jsonb then
+        if jsonb_typeof(v_cell) <> 'number' then return false; end if;
+        v_number := (v_cell #>> '{}')::integer;
+        if v_number < 1 or v_number > 90 or v_number = any(v_numbers) then return false; end if;
+        v_numbers := array_append(v_numbers, v_number);
+      end if;
+    end loop;
+  end loop;
+  return cardinality(v_numbers) = 15;
+end;
+$$;
+
+revoke all on function public.is_valid_daberna_card(jsonb) from public, anon;
+grant execute on function public.is_valid_daberna_card(jsonb) to authenticated;
+
 create or replace function public.create_daberna_room(p_card jsonb)
 returns jsonb
 language plpgsql security definer
@@ -83,9 +116,7 @@ declare
   v_try integer := 0;
 begin
   if v_user is null then raise exception 'authentication_required'; end if;
-  if jsonb_typeof(p_card) <> 'array' or jsonb_array_length(p_card) <> 3 then
-    raise exception 'invalid_card';
-  end if;
+  if not public.is_valid_daberna_card(p_card) then raise exception 'invalid_card'; end if;
   select username into v_name from public.profiles where id = v_user;
   if v_name is null then raise exception 'profile_required'; end if;
 
