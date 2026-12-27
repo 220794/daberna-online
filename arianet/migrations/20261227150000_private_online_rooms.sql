@@ -151,9 +151,7 @@ declare
   v_count integer;
 begin
   if v_user is null then raise exception 'authentication_required'; end if;
-  if jsonb_typeof(p_card) <> 'array' or jsonb_array_length(p_card) <> 3 then
-    raise exception 'invalid_card';
-  end if;
+  if not public.is_valid_daberna_card(p_card) then raise exception 'invalid_card'; end if;
   select username into v_name from public.profiles where id = v_user;
   if v_name is null then raise exception 'profile_required'; end if;
 
