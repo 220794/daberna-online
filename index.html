@@ -17,7 +17,7 @@ button{border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:bo
 .rule{background:#f5f7f2;border-radius:12px;padding:12px;font-size:12px;line-height:2;margin:12px 0}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f6f7f3;border-radius:12px;padding:11px;text-align:center}.stat b{display:block;font-size:20px;color:var(--green)}.stat span{font-size:11px;color:var(--muted)}
 .draw-layout{display:flex;direction:ltr;gap:12px;align-items:stretch;margin:18px 0 22px}.number-board-wrap{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:6px;background:#fbfaf6}.number-board-title{font-size:12px;font-weight:bold;text-align:center;margin-bottom:8px;color:var(--green)}.number-board{display:grid;width:100%;max-width:195px;margin:0 auto;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(10,auto);grid-auto-flow:column;gap:2px;direction:ltr}.board-cell{aspect-ratio:1;display:grid;place-items:center;border:1px solid #c9c7bd;border-radius:4px;background:white;color:#26352e;font-size:clamp(8px,1.4vw,10px);font-weight:900}.board-cell.called{background:#f08a24;color:#fff;border-color:#df7410;box-shadow:inset 0 0 0 1px #ffffff30}.recent-wrap{width:100%;flex:0 0 auto;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#f7f3e9;margin-top:12px}.called-title{font-weight:bold;font-size:12px;text-align:center;margin-bottom:7px}.balls{display:flex;flex-direction:row;gap:9px;justify-content:center;align-items:center}.ball{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:var(--green2);color:white;font-weight:bold;font-size:12px;box-shadow:0 2px 6px #153d3222}.ball.latest{background:var(--gold);color:#2c281d}.ball-placeholder{width:29px;height:29px;border-radius:50%;background:#e9e5da;opacity:.65}
-.cards-list{display:grid;gap:18px;margin-top:12px}.player-card{border:2px solid #d8d2c5;border-radius:13px;padding:10px;background:#fff;box-shadow:0 3px 10px #173c2b0b}.card-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:bold;color:var(--green);margin-bottom:9px}.card-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;direction:ltr}.cell{aspect-ratio:1.08;min-width:0;border:1px solid #d8d8d2;border-radius:6px;display:grid;place-items:center;font-weight:bold;background:#fff;font-size:clamp(10px,2.7vw,15px)}.cell.empty{background:#f7f6f2;border-style:dashed}.cell.marked{background:#ffe0bd;color:#9a4b08;border-color:#f0a04e}
+.cards-list{display:grid;gap:18px;margin-top:12px}.player-card{border:2px solid #d8d2c5;border-radius:13px;padding:10px;background:#fff;box-shadow:0 3px 10px #173c2b0b}.card-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:bold;color:var(--green);margin-bottom:9px}.card-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;direction:ltr}.cell{aspect-ratio:1.08;min-width:0;border:1px solid #d8d8d2;border-radius:6px;display:grid;place-items:center;font-weight:bold;background:#fff;font-size:clamp(10px,2.7vw,15px)}.cell.empty{background:#f7f6f2;border-style:dashed}.cell.marked{background:#ffe0bd;color:#9a4b08;border-color:#f0a04e}.cell.called-pending{background:#fff4df;color:#9a6a22;border:2px dashed #e5b85c;cursor:pointer;box-shadow:inset 0 0 0 1px #fff}.cell.marked{cursor:default}
 .players{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.player{border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12px}.player strong{display:block;margin-bottom:5px}.player small{color:var(--muted)}.player.winner{border-color:var(--gold);background:#fff9e9}
 .status{font-size:13px;font-weight:bold;color:var(--green);min-height:22px}.hidden{display:none!important}.winnerbox{text-align:center;background:#fff8e6;border:1px solid #efd99d;border-radius:14px;padding:15px;margin-top:12px}.winnerbox b{font-size:20px;color:#805b13}
 footer{text-align:center;color:#8b938d;font-size:11px;padding:10px 0 28px}
@@ -44,10 +44,18 @@ body{min-height:100vh;background:radial-gradient(circle at 15% 15%,#34765c 0,#17
 .login-back{background:transparent;color:#6b756d;padding:8px;margin-top:8px}
 @media(max-width:520px){.login-box{padding:23px 18px}.float-number.n1{font-size:58px}.float-number.n2{font-size:46px}.float-card{width:82px;height:116px}}
 
+
+.room-share{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#f6f1e4;border:1px dashed #c9a85d;border-radius:13px;padding:12px;margin:12px 0}
+.room-share strong{display:block;font-size:24px;letter-spacing:5px;color:#153d32;margin-top:3px;direction:ltr}
+.room-share button{padding:10px 13px}
+#roomCodeInput{max-width:180px;text-align:center;letter-spacing:3px;font-size:18px;font-weight:bold}
+#createRoomBtn{background:linear-gradient(135deg,#24634b,#123b2e)}
+#hostStartBtn{background:#a36c19}
+#roomPlayers{margin:8px 0 16px}
 </style>
 </head>
 <body>
-<header><div class="brand">CAFE RASHEN</div><div class="logo">دبرنا آنلاین</div><div class="subtitle">نسخه آزمایشی · اتاق بازی ۱۰ نفره</div></header>
+<header><div class="brand">CAFE RASHEN</div><div class="logo">دبرنا آنلاین</div><div class="subtitle">اتاق بازی آنلاین · تا ۱۰ بازیکن از گوشی‌های جداگانه</div></header>
 
 <section class="login-scene" id="loginScreen" aria-label="ورود به دبرنا">
   <span class="float-number n1">۷۲</span><span class="float-number n2">۱۸</span><span class="float-number n3">۴۵</span>
@@ -81,26 +89,26 @@ body{min-height:100vh;background:radial-gradient(circle at 15% 15%,#34765c 0,#17
 
 <main id="appMain" class="hidden">
 <section class="panel" id="setup">
-<h2>ورود به مسابقه آزمایشی</h2>
+<h2>اتاق بازی آنلاین</h2>
 <div class="row">
 <div class="field"><label for="nickname">نام بازیکن شما</label><input id="nickname" maxlength="18" value="بازیکن ۱"></div>
 <div class="field"><label for="cardCount">تعداد کارت شما</label><select id="cardCount"><option value="1">۱ کارت</option><option value="2">۲ کارت</option><option value="3">۳ کارت</option></select></div>
 </div>
-<div class="rule">قرعه‌کشی به‌صورت خودکار هر ۴ ثانیه انجام می‌شود. هر عدد فقط یک‌بار خوانده می‌شود. تکمیل تمام ۱۵ عدد هر یک از کارت‌ها برای برد کافی است.</div>
-<div class="row" style="margin-top:12px"><button id="startBtn">شروع مسابقه</button><button id="testSoundBtn" type="button">🔊 تست صدای اعداد</button></div>
+<div class="rule">یک اتاق بساز و کد ۶ رقمی را برای دوستانت بفرست، یا کد اتاق دوستت را وارد کن. هر اتاق تا ۱۰ بازیکن دارد. میزبان بعد از ورود حداقل دو نفر بازی را شروع می‌کند.</div>
+<div class="row" style="margin-top:12px"><button id="createRoomBtn">ساخت اتاق جدید</button><div class="field"><label for="roomCodeInput">کد ۶ رقمی اتاق</label><input id="roomCodeInput" inputmode="numeric" maxlength="6" placeholder="مثلاً ۴۸۲۱۵۷"></div><button id="joinRoomBtn" type="button">ورود به اتاق</button><button id="startBtn" class="hidden" type="button">نسخه آزمایشی</button><button id="testSoundBtn" type="button">🔊 تست صدا</button></div>
 </section>
 <section class="panel hidden" id="game">
-<div class="game-top"><h2>مسابقه در حال اجرا</h2><span class="muted" id="roundLabel">۱۰ بازیکن</span></div>
+<div class="game-top"><h2>مسابقه آنلاین</h2><span class="muted" id="roundLabel">۱ بازیکن</span></div><div class="room-share"><div><span class="muted">کد اتاق برای دعوت دوستان</span><strong id="roomCodeValue">------</strong></div><button id="roomCodeCopyBtn" type="button">کپی کد</button><button id="hostStartBtn" class="hidden" type="button">شروع مسابقه</button></div><h2>بازیکنان اتاق</h2><div class="players" id="roomPlayers"></div>
 
 <div class="draw-layout"><div class="number-board-wrap"><div class="number-board-title">جدول اعداد ۱ تا ۹۰</div><div class="number-board" id="numberBoard"></div></div></div>
-<h2>کارت‌های شما</h2><div class="cards-list" id="myCards"></div><div class="recent-wrap"><div class="called-title">۵ عدد آخر</div><div class="balls" id="calledBalls"></div></div>
+<h2>کارت‌های شما</h2><div class="muted">با لمس عدد خوانده‌شده، همان لحظه علامت بزن؛ اگر لمس نکنی، بعد از ۳ ثانیه خودکار علامت می‌خورد.</div><div class="cards-list" id="myCards"></div><div class="recent-wrap"><div class="called-title">۵ عدد آخر</div><div class="balls" id="calledBalls"></div></div>
 <div class="status" id="status" aria-live="polite">مسابقه آماده است.</div>
 <div id="winner" class="winnerbox hidden"></div>
 
-<div class="row" style="margin-top:16px"><button id="restartBtn">مسابقه جدید</button><button id="musicBtn" type="button" aria-pressed="true">♫ موسیقی: روشن</button></div>
+<div class="row" style="margin-top:16px"><button id="restartBtn">خروج از اتاق</button><button id="musicBtn" type="button" aria-pressed="true">♫ موسیقی: روشن</button></div>
 </section>
 </main>
-<footer>دبرنا آنلاین · نمونه اولیه برای آزمایش موتور بازی<br>موسیقی: “Vanguard” از Scott Buckley · مجوز Creative Commons Attribution 4.0 · <a href="https://www.scottbuckley.com.au/library/vanguard/" target="_blank" rel="noopener">اطلاعات و مجوز آهنگ</a></footer>
+<footer>دبرنا آنلاین · بازی چندنفره آنلاین کافه راشن<br>موسیقی: “Vanguard” از Scott Buckley · مجوز Creative Commons Attribution 4.0 · <a href="https://www.scottbuckley.com.au/library/vanguard/" target="_blank" rel="noopener">اطلاعات و مجوز آهنگ</a></footer>
 <script>
 const $=id=>document.getElementById(id);
 let game=null, drawTimer=null, musicTimer=null, audioCtx=null, musicOn=true;
@@ -231,7 +239,7 @@ otpForm.addEventListener('submit',async e=>{
   try{
     const token=$('otpCode').value.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g,'');
     if(!/^\d{6,10}$/.test(token))throw new Error('ورودی کد نامعتبر است؛ کد باید ۶ تا ۱۰ رقم انگلیسی یا فارسی باشد.');
-    const session=await authRequest('verify',{type:'sms',phone:pendingOtpPhone,token});
+    const session=await authRequest('verify',{type:'sms',phone:pendingOtpPhone,token,create_user:false});
     pendingOtpPhone='';
     otpForm.classList.add('hidden');
     await openPlayerSession(session);
@@ -269,6 +277,7 @@ async function authRequest(path,body){
 function saveSession(session){
   if(!session||!session.access_token)return;
   sessionStorage.setItem('daberna_access_token',session.access_token);
+  if(session.user?.id)sessionStorage.setItem('daberna_user_id',session.user.id);
   if(session.refresh_token)sessionStorage.setItem('daberna_refresh_token',session.refresh_token);
 }
 async function openPlayerSession(session){
@@ -285,6 +294,7 @@ async function openPlayerSession(session){
   $('appMain').classList.remove('hidden');
   $('loginMessage').textContent='';
   $('status').textContent=profile?'ورود موفق؛ خوش آمدی '+playerName:'ورود موفق؛ حساب فعال است اما اطلاعات پروفایل هنوز بارگذاری نشد.';
+  if(window.dabernaResumeRoom)await window.dabernaResumeRoom();
 }
 loginForm.addEventListener('submit',async e=>{
   e.preventDefault();
@@ -305,9 +315,18 @@ registerForm.addEventListener('submit',async e=>{
     const phone=normalizePhone($('registerPhone').value);
     const username=$('registerName').value.trim();
     if(username.length<2)throw new Error('نام کاربری باید حداقل ۲ حرف داشته باشد.');
-    const result=await authRequest('signup',{phone,password:$('registerPassword').value,data:{display_name:username}});
+    let result;
+    try{
+      result=await authRequest('signup',{phone,password:$('registerPassword').value,data:{display_name:username}});
+    }catch(signupError){
+      if(!String(signupError.message||'').includes('قبلاً ثبت‌نام کرده است'))throw signupError;
+      await authRequest('otp',{phone,create_user:false});
+      showOtpForm(phone);
+      return;
+    }
     if(result.access_token){await openPlayerSession(result);}
     else{
+      await authRequest('otp',{phone,create_user:false});
       showOtpForm(phone);
     }
   }catch(error){$('loginMessage').textContent=error.message||'ثبت‌نام انجام نشد.';}
@@ -316,4 +335,5 @@ registerForm.addEventListener('submit',async e=>{
 
 
 </script>
+<script src="multiplayer.js"></script>
 </body></html>
