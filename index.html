@@ -315,11 +315,17 @@ registerForm.addEventListener('submit',async e=>{
     const phone=normalizePhone($('registerPhone').value);
     const username=$('registerName').value.trim();
     if(username.length<2)throw new Error('نام کاربری باید حداقل ۲ حرف داشته باشد.');
-    const result=await authRequest('signup',{phone,password:$('registerPassword').value,data:{display_name:username}});
+    let result;
+    try{
+      result=await authRequest('signup',{phone,password:$('registerPassword').value,data:{display_name:username}});
+    }catch(signupError){
+      if(!String(signupError.message||'').includes('قبلاً ثبت‌نام کرده است'))throw signupError;
+      await authRequest('otp',{phone,create_user:false});
+      showOtpForm(phone);
+      return;
+    }
     if(result.access_token){await openPlayerSession(result);}
     else{
-      // Signup creates the account and stores its password. Explicitly request
-      // the SMS OTP for that existing account before showing the verification form.
       await authRequest('otp',{phone,create_user:false});
       showOtpForm(phone);
     }
