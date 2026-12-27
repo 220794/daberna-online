@@ -113,7 +113,7 @@ const t=['','','بیست','سی','چهل','پنجاه','شصت','هفتاد','ه
 if(n<20)return u[n];const ten=Math.floor(n/10),one=n%10;return t[ten]+(one?' و '+u[one]:'');
 }
 let numberAudioContext=null,numberSprite=null,numberCues=null,numberAudioLoading=null;
-async function prepareNumberAudio(){return true;}
+async function prepareNumberAudio(){return false;}
 function speakNumber(n){}
 function announceNumber(n){speakNumber(n)}
 function playNote(freq,when,duration,volume=.04,type='triangle'){
