@@ -124,7 +124,8 @@ as $$
       select jsonb_agg(jsonb_build_object(
         'user_id', rp.user_id,
         'username', rp.username,
-        'cards', rp.cards,
+        'card_count', jsonb_array_length(rp.cards),
+        'cards', case when rp.user_id = auth.uid() then rp.cards else null end,
         'joined_at', rp.joined_at
       ) order by rp.joined_at)
       from public.daberna_room_players rp
