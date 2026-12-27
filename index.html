@@ -267,6 +267,28 @@ footer{color:#7d8798}
 const $=id=>document.getElementById(id);
 let game=null, drawTimer=null, musicTimer=null, audioCtx=null, musicOn=true, humanAutoMarkTimers=[];
 let currentSession=null,currentUser=null,currentProfile=null,returnFromProfile='setup';
+let onlineWinnerAudio=null;
+const onlineWinnerAudioPlayed=new Set(),onlineWinnerAudioPending=new Set();
+const ONLINE_WINNER_AUDIO_URL='https://basepic.com/WETnM77i/dbt_20261227_200404.wav';
+function prepareOnlineWinnerAudio(){
+  if(onlineWinnerAudio)return;
+  onlineWinnerAudio=new Audio(ONLINE_WINNER_AUDIO_URL);
+  onlineWinnerAudio.preload='auto';
+  onlineWinnerAudio.load();
+}
+function playOnlineWinnerAudio(room,winner){
+  if(!room||!winner)return;
+  const key=String(room.id||room.room_id||room.code)+':'+String(winner.user_id);
+  if(onlineWinnerAudioPlayed.has(key)||onlineWinnerAudioPending.has(key))return;
+  prepareOnlineWinnerAudio();
+  onlineWinnerAudioPending.add(key);
+  try{onlineWinnerAudio.pause();onlineWinnerAudio.currentTime=0;}catch(e){}
+  const result=onlineWinnerAudio.play();
+  if(result&&typeof result.then==='function'){
+    result.then(()=>{onlineWinnerAudioPlayed.add(key);onlineWinnerAudioPending.delete(key);})
+      .catch(error=>{onlineWinnerAudioPending.delete(key);console.warn('Winner audio playback blocked or failed',error);});
+  }else{onlineWinnerAudioPlayed.add(key);onlineWinnerAudioPending.delete(key);}
+}
 const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
 function makeCard(){const grid=Array.from({length:3},()=>Array(9).fill(null));const chosen=Array.from({length:3},()=>[0,1,2,3,4,5,6,7,8].sort(()=>Math.random()-.5).slice(0,5));for(let c=0;c<9;c++){const rows=[0,1,2].filter(r=>chosen[r].includes(c));const min=c===0?1:c*10;const max=c===8?90:c*10+9;const vals=[];while(vals.length<rows.length){const n=min+Math.floor(Math.random()*(max-min+1));if(!vals.includes(n))vals.push(n)}vals.sort((a,b)=>a-b);rows.sort((a,b)=>a-b).forEach((r,i)=>grid[r][c]=vals[i])}return grid}
 function makePlayer(name,isMe=false,count=1){return{name,isMe,cards:Array.from({length:count},makeCard),marks:[],done:false}}
@@ -681,6 +703,7 @@ function onlineScheduleCoordinator(){
   }
 }
 async function createOnlineRoom(){
+  prepareOnlineWinnerAudio();
   const b=$('createRoomBtn');b.disabled=true;$('onlineLobbyStatus').textContent='در حال ساخت میز...';
   try{
     const result=await onlineRpc('create_daberna_room',{p_card:makeCard()});
@@ -694,6 +717,7 @@ async function createOnlineRoom(){
   finally{b.disabled=false;}
 }
 async function joinOnlineRoom(){
+  prepareOnlineWinnerAudio();
   const b=$('joinRoomBtn');
   const rawCode=$('joinRoomCode').value.trim();
   const code=rawCode.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
@@ -738,6 +762,7 @@ function renderOnlineGame(state){
   const recent=called.slice(-5).reverse();
   $('onlineCalledBalls').innerHTML=Array.from({length:5},(_,i)=>recent[i]===undefined?'<span class="ball-placeholder"></span>':'<span class="ball '+(i===0?'latest':'')+'">'+fa(recent[i])+'</span>').join('');
   const winner=members.find(m=>m.user_id===room.winner_id);
+  if(room.status==='finished'&&winner)playOnlineWinnerAudio(room,winner);
   $('onlineWinner').classList.toggle('hidden',!winner);
   if(winner){$('onlineWinner').textContent='';const winnerLabel=document.createElement('b');winnerLabel.textContent='🏆 '+winner.username+' برنده شد!';$('onlineWinner').appendChild(winnerLabel);}
   $('onlineGameStatus').textContent=room.status==='finished'?(winner?'مسابقه تمام شد.':'مسابقه پایان یافت.'):'عدد خوانده‌شده را در کارت خودت علامت بزن؛ بعد از ۳۰ ثانیه فقط همان عدد خودکار ثبت می‌شود.';
@@ -754,6 +779,7 @@ async function onlinePoll(){
   finally{onlinePollBusy=false;}
 }
 async function startOnlineRoom(){
+  prepareOnlineWinnerAudio();
   const b=$('onlineStartBtn');b.disabled=true;
   try{await onlineRpc('start_daberna_room',{p_room_id:onlineRoomId});await prepareNumberAudio();await onlinePoll();}
   catch(e){$('onlineLobbyStatus').textContent=e.message||'شروع بازی ناموفق بود.';}
