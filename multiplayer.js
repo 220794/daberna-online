@@ -3,7 +3,7 @@
  */
 (() => {
   const el = id => document.getElementById(id);
-  const state = { room: null, pollTimer: null, drawTimer: null, busy: false, lastCalled: 0 };
+  const state = { room: null, pollTimer: null, drawTimer: null, busy: false, lastCalled: 0, markedNumbers: new Set(), markTimers: new Map() };
   const token = () => sessionStorage.getItem('daberna_access_token') || '';
   const userId = () => sessionStorage.getItem('daberna_user_id') || '';
   const roomCode = () => sessionStorage.getItem('daberna_room_code') || '';
@@ -42,10 +42,32 @@
     return String(value).replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
   }
 
+  function scheduleAutoMarks(called) {
+    called.forEach(number => {
+      if (state.markedNumbers.has(number) || state.markTimers.has(number)) return;
+      const timer = setTimeout(() => {
+        state.markTimers.delete(number);
+        state.markedNumbers.add(number);
+        if (state.room) renderRoom(state.room);
+      }, 3000);
+      state.markTimers.set(number, timer);
+    });
+  }
+
+  function markNumber(number) {
+    if (!state.room || !(state.room.called_numbers || []).includes(number)) return;
+    const timer = state.markTimers.get(number);
+    if (timer) clearTimeout(timer);
+    state.markTimers.delete(number);
+    state.markedNumbers.add(number);
+    renderRoom(state.room);
+  }
+
   function renderRoom(room) {
     state.room = room;
     const players = room.players || [];
     const called = room.called_numbers || [];
+    scheduleAutoMarks(called);
     const winnerIds = Array.isArray(room.winner_user_ids) ? room.winner_user_ids : (room.winner_user_id ? [room.winner_user_id] : []);
     const mine = players.find(p => p.user_id === userId());
     const isHost = room.host_user_id === userId();
@@ -64,7 +86,7 @@
         '<div class="player-card"><div class="card-head"><span>کافه راشن · کارت ' + fa(i + 1) +
         '</span><span>۱۵ عدد</span></div><div class="card-grid">' +
         card.flat().map(n => n === null ? '<div class="cell empty"></div>' :
-          '<div class="cell ' + (called.includes(n) ? 'marked' : '') + '">' + fa(n) + '</div>').join('') +
+          '<div class="cell ' + (state.markedNumbers.has(n) ? 'marked' : (called.includes(n) ? 'called-pending' : '')) + '"' + (called.includes(n) ? ' data-number="' + n + '" role="button" tabindex="0" aria-label="علامت زدن عدد ' + fa(n) + '"' : '') + '>' + fa(n) + '</div>').join('') +
         '</div></div>'
       ).join('');
     }
@@ -102,6 +124,22 @@
     state.lastCalled = called.length;
     if (room.status === 'playing' && isHost) startDrawLoop();
     else stopDrawLoop();
+  }
+
+  el('myCards').addEventListener('click', event => {
+    const cell = event.target.closest('[data-number]');
+    if (cell) markNumber(Number(cell.dataset.number));
+  });
+  el('myCards').addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const cell = event.target.closest('[data-number]');
+    if (cell) { event.preventDefault(); markNumber(Number(cell.dataset.number)); }
+  });
+
+  function clearAutoMarks() {
+    state.markTimers.forEach(timer => clearTimeout(timer));
+    state.markTimers.clear();
+    state.markedNumbers.clear();
   }
 
   function stopDrawLoop() {
@@ -152,6 +190,7 @@
   function enterRoom(room) {
     sessionStorage.setItem('daberna_room_code', room.code);
     state.lastCalled = 0;
+    clearAutoMarks();
     showGame();
     renderRoom(room);
     startPolling();
@@ -218,6 +257,7 @@
     }
     state.room = null;
     state.lastCalled = 0;
+    clearAutoMarks();
     sessionStorage.removeItem('daberna_room_code');
     el('roomCodeInput').value = '';
     el('status').textContent = 'برای شروع، اتاق بساز یا با کد وارد شو.';
