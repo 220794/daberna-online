@@ -426,3 +426,44 @@ $$;
 
 revoke all on function public.leave_daberna_room(uuid) from public, anon;
 grant execute on function public.leave_daberna_room(uuid) to authenticated;
+
+-- Broadcast a non-sensitive change notification to members listening on the room topic.
+create or replace function public.broadcast_daberna_room_change()
+returns trigger
+language plpgsql security definer
+set search_path = public, realtime, pg_temp
+as $$
+declare
+  v_room_id uuid;
+begin
+  if tg_table_name = 'daberna_rooms' then
+    if tg_op = 'DELETE' then v_room_id := old.id; else v_room_id := new.id; end if;
+  else
+    if tg_op = 'DELETE' then v_room_id := old.room_id; else v_room_id := new.room_id; end if;
+  end if;
+
+  perform realtime.broadcast(
+    'daberna-room-' || v_room_id::text,
+    'room_changed',
+    jsonb_build_object('table', tg_table_name),
+    false
+  );
+
+  if tg_op = 'DELETE' then return old; else return new; end if;
+end;
+$$;
+
+drop trigger if exists daberna_rooms_broadcast on public.daberna_rooms;
+create trigger daberna_rooms_broadcast
+after insert or update or delete on public.daberna_rooms
+for each row execute function public.broadcast_daberna_room_change();
+
+drop trigger if exists daberna_members_broadcast on public.daberna_room_members;
+create trigger daberna_members_broadcast
+after insert or update or delete on public.daberna_room_members
+for each row execute function public.broadcast_daberna_room_change();
+
+drop trigger if exists daberna_calls_broadcast on public.daberna_room_calls;
+create trigger daberna_calls_broadcast
+after insert or update or delete on public.daberna_room_calls
+for each row execute function public.broadcast_daberna_room_change();
