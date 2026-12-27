@@ -248,17 +248,47 @@ footer{color:#e5d1b4}
  .player-card{box-shadow:0 4px 0 #c9a96d,0 7px 12px #4b10281c}
 }
 
+
+/* Gold 3D Daberna wordmark and playing-card emblem */
+.daberna-title{
+ display:flex;align-items:center;justify-content:center;gap:12px;
+ direction:rtl;font-weight:900;letter-spacing:0;
+ color:#f8d987;
+ background:linear-gradient(180deg,#fff4bd 0%,#f4d477 28%,#c58b32 58%,#ffe7a0 76%,#a96d22 100%);
+ -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 2px 0 #7b481c) drop-shadow(0 4px 0 #4b2418) drop-shadow(0 8px 7px #16050d99);
+}
+.logo.daberna-title{font-size:clamp(42px,8vw,64px);line-height:1.25;margin:8px 0 10px}
+.login-title.daberna-title{font-size:clamp(36px,8vw,48px);line-height:1.25;color:#c58b32;margin:8px 0 10px}
+.daberna-card-mark{
+ position:relative;display:inline-grid;place-items:center;flex:0 0 auto;
+ width:42px;height:54px;border:2px solid #f8dfa0;border-radius:7px;
+ background:linear-gradient(145deg,#fff9e9 0%,#ecd5a0 100%);
+ box-shadow:0 2px 0 #9a6428,0 5px 0 #4b2418,0 8px 10px #16050d70;
+ transform:rotate(-8deg);
+ color:#761b3b;-webkit-text-fill-color:#761b3b;
+}
+.daberna-card-mark>span{font-size:27px;font-weight:900;line-height:1}
+.daberna-card-mark small{position:absolute;top:2px;right:4px;font-size:9px;font-weight:900;color:#9b6a2a}
+.login-title .daberna-card-mark{width:36px;height:47px}
+.login-title .daberna-card-mark>span{font-size:23px}
+@media(max-width:520px){
+ .logo.daberna-title{font-size:44px}
+ .daberna-card-mark{width:36px;height:47px}
+ .daberna-card-mark>span{font-size:23px}
+}
+
 </style>
 </head>
 <body>
-<header><div class="brand">CAFE RASHEN</div><div class="logo">دبرنا آنلاین</div><div class="subtitle">میز خصوصی آنلاین · حداکثر ۲۰ بازیکن</div></header>
+<header><div class="brand">CAFE RASHEN</div><div class="logo daberna-title"><span class="daberna-card-mark" aria-hidden="true"><span>د</span><small>۹</small></span><span>دبرنا</span></div><div class="subtitle">میز خصوصی آنلاین · حداکثر ۲۰ بازیکن</div></header>
 
 <section class="login-scene" id="loginScreen" aria-label="ورود به دبرنا">
   <span class="float-number n1">۷۲</span><span class="float-number n2">۱۸</span><span class="float-number n3">۴۵</span>
   <span class="float-card c1"></span><span class="float-card c2"></span>
   <div class="login-box">
     <div class="login-brand">CAFE RASHEN</div>
-    <div class="login-title">دبرنا آنلاین</div>
+    <div class="login-title daberna-title"><span class="daberna-card-mark" aria-hidden="true"><span>د</span><small>۹</small></span><span>دبرنا</span></div>
     <div class="login-sub">برای ورود به بازی، وارد حساب خود شوید</div>
     <form id="loginForm">
       <div class="login-field"><label for="loginPhone">شماره تلفن</label><input id="loginPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="مثلاً 09123456789" required></div>
