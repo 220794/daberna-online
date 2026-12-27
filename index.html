@@ -141,7 +141,7 @@ footer{color:#7d8798}
 </style>
 </head>
 <body>
-<header><div class="brand">CAFE RASHEN</div><div class="logo">دبرنا آنلاین</div><div class="subtitle">نسخه آزمایشی · اتاق بازی ۱۰ نفره</div></header>
+<header><div class="brand">CAFE RASHEN</div><div class="logo">دبرنا آنلاین</div><div class="subtitle">میز خصوصی آنلاین · حداکثر ۲۰ بازیکن</div></header>
 
 <section class="login-scene" id="loginScreen" aria-label="ورود به دبرنا">
   <span class="float-number n1">۷۲</span><span class="float-number n2">۱۸</span><span class="float-number n3">۴۵</span>
@@ -214,9 +214,43 @@ footer{color:#7d8798}
 <div class="field"><label for="cardCount">تعداد کارت شما</label><select id="cardCount"><option value="1">۱ کارت</option><option value="2">۲ کارت</option><option value="3">۳ کارت</option></select></div>
 </div>
 <div class="rule">قرعه‌کشی به‌صورت خودکار هر ۷ ثانیه انجام می‌شود. هر عدد فقط یک‌بار خوانده می‌شود. تکمیل تمام ۱۵ عدد هر یک از کارت‌ها برای برد کافی است.</div>
-<div class="row" style="margin-top:12px"><button id="profileBtn" type="button">پروفایل من</button><button id="startBtn">شروع مسابقه</button><button id="testSoundBtn" type="button">🔊 تست صدای اعداد</button></div>
+<div class="row" style="margin-top:12px"><button id="profileBtn" type="button">پروفایل من</button><button id="startBtn">بازی آزمایشی با ربات‌ها</button><button id="testSoundBtn" type="button">🔊 تست صدای اعداد</button></div>
+<div class="rule">برای بازی با دوستانت، یک میز خصوصی بساز یا با کد میز وارد شو. ظرفیت هر میز ۲۰ نفر است.</div>
+<div class="row"><button id="openOnlineBtn" type="button">🌐 ساخت میز / پیوستن به میز آنلاین</button></div>
 </section>
-<section class="panel hidden" id="game">
+
+<section class="panel hidden" id="onlineLobby">
+  <h2>میز خصوصی آنلاین</h2>
+  <div class="muted">هر میز حداکثر ۲۰ بازیکن دارد. کد میز را برای دوستانت بفرست.</div>
+  <div class="row" id="onlineCreateJoin" style="margin-top:12px">
+    <button id="createRoomBtn" type="button">＋ ساخت میز جدید</button>
+    <div class="field"><label for="joinRoomCode">کد میز دوستان</label><input id="joinRoomCode" maxlength="6" placeholder="مثلاً A1B2C3" autocomplete="off"></div>
+    <button id="joinRoomBtn" type="button">پیوستن</button>
+  </div>
+  <div class="rule hidden" id="onlineRoomInfo"></div>
+  <div class="row hidden" id="onlineRoomActions">
+    <button id="copyRoomCodeBtn" type="button">کپی کد میز</button>
+    <button id="onlineStartBtn" type="button">شروع بازی</button>
+    <button id="onlineLeaveBtn" type="button">خروج از میز</button><button id="onlineReturnGameBtn" class="hidden" type="button">بازگشت به مسابقه</button>
+  </div>
+  <h2 class="hidden" id="onlinePlayersTitle">بازیکنان حاضر</h2>
+  <div class="players" id="onlinePlayers"></div>
+  <div class="status" id="onlineLobbyStatus" aria-live="polite"></div>
+  <div class="row" style="margin-top:14px"><button id="onlineBackBtn" type="button">بازگشت</button></div>
+</section>
+<section class="panel hidden" id="onlineGame">
+  <div class="game-top"><h2>مسابقه آنلاین</h2><span class="muted" id="onlineRoundLabel">۰ / ۲۰ بازیکن</span></div>
+  <div class="rule" id="onlineGameRoomCode"></div>
+  <div class="draw-layout"><div class="number-board-wrap"><div class="number-board-title">جدول اعداد ۱ تا ۹۰</div><div class="number-board" id="onlineNumberBoard"></div></div></div>
+  <h2>کارت شما</h2>
+  <div class="muted">فقط کارت خودت را می‌توانی علامت بزنی. هر عدد تا ۳۰ ثانیه فرصت علامت‌گذاری دارد.</div>
+  <div class="cards-list" id="onlineMyCard"></div>
+  <div class="recent-wrap"><div class="called-title">۵ عدد آخر</div><div class="balls" id="onlineCalledBalls"></div></div>
+  <div class="status" id="onlineGameStatus" aria-live="polite"></div>
+  <div class="winnerbox hidden" id="onlineWinner"></div>
+  <div class="row" style="margin-top:14px"><button id="onlineGameLeaveBtn" type="button">بازگشت به میز</button></div>
+</section>
+\n<section class="panel hidden" id="game">
 <div class="game-top"><h2>مسابقه در حال اجرا</h2><span class="muted" id="roundLabel">۱۰ بازیکن</span></div>
 
 <div class="draw-layout"><div class="number-board-wrap"><div class="number-board-title">جدول اعداد ۱ تا ۹۰</div><div class="number-board" id="numberBoard"></div></div></div>
@@ -228,6 +262,7 @@ footer{color:#7d8798}
 </section>
 </main>
 <footer>دبرنا آنلاین · نمونه اولیه برای آزمایش موتور بازی<br>موسیقی: “Vanguard” از Scott Buckley · مجوز Creative Commons Attribution 4.0 · <a href="https://www.scottbuckley.com.au/library/vanguard/" target="_blank" rel="noopener">اطلاعات و مجوز آهنگ</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=id=>document.getElementById(id);
 let game=null, drawTimer=null, musicTimer=null, audioCtx=null, musicOn=true, humanAutoMarkTimers=[];
@@ -514,6 +549,252 @@ registerForm.addEventListener('submit',async e=>{
   finally{button.disabled=false;}
 });
 
+
+
+/* Private online rooms */
+let onlineRoomId=null,onlineRoomCode='',onlinePollTimer=null,onlineState=null,onlinePollBusy=false,onlineSeenCalls=new Set(),onlineClient=null,onlineChannel=null,onlineCoordinatorId=null,onlineDrawTimeout=null,onlineAutoTimers=new Map();
+function onlineRpc(name,args={}){
+  if(!currentSession?.access_token)throw new Error('ابتدا وارد حساب کاربری شو.');
+  return fetch(BAAS_URL+'/rest/v1/rpc/'+name,{
+    method:'POST',
+    headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+currentSession.access_token,'Content-Type':'application/json'},
+    body:JSON.stringify(args)
+  }).then(async response=>{
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok){
+      const code=String(data.message||data.details||data.hint||data.code||'');
+      const map={
+        room_not_found:'میزی با این کد پیدا نشد.',
+        room_not_waiting:'این میز دیگر در انتظار بازیکن نیست.',
+        room_full:'ظرفیت میز تکمیل است؛ حداکثر ۲۰ نفر.',
+        need_two_players:'برای شروع حداقل دو بازیکن لازم است.',
+        host_only:'فقط میزبان می‌تواند بازی را شروع کند.',
+        host_cannot_leave_with_players:'برای خروج میزبان، ابتدا باید بازیکنان از میز خارج شوند.',
+        cannot_leave_started_room:'بازی شروع شده و خروج از میز فعلاً ممکن نیست.',
+        number_not_called:'این عدد هنوز خوانده نشده است.',
+        mark_window_expired:'مهلت ۳۰ ثانیه‌ای این عدد تمام شده است.',
+        number_not_on_your_card:'این عدد روی کارت تو نیست.',
+        room_membership_required:'عضویت تو در این میز تأیید نشد.'
+      };
+      throw new Error(map[code]||code||'ارتباط با سرور انجام نشد.');
+    }
+    return data;
+  });
+}
+function openOnlineLobby(){
+  clearInterval(onlinePollTimer);onlinePollTimer=null;clearTimeout(onlineDrawTimeout);onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();if(onlineClient&&onlineChannel)onlineClient.removeChannel(onlineChannel).catch(()=>{});onlineChannel=null;onlineRoomId=null;onlineRoomCode='';onlineState=null;onlineSeenCalls.clear();
+  $('setup').classList.add('hidden');$('game').classList.add('hidden');$('profilePanel').classList.add('hidden');$('onlineGame').classList.add('hidden');
+  $('onlineLobby').classList.remove('hidden');$('onlineBackBtn').classList.remove('hidden');$('onlineCreateJoin').classList.remove('hidden');$('onlineRoomActions').classList.add('hidden');
+  $('onlineRoomInfo').classList.add('hidden');$('onlinePlayersTitle').classList.add('hidden');$('onlinePlayers').innerHTML='';
+  $('onlineLobbyStatus').textContent='برای شروع، میز بساز یا کد میز دوستت را وارد کن.';
+}
+function onlineConnectRealtime(){
+  clearInterval(onlinePollTimer);onlinePollTimer=null;
+  clearTimeout(onlineDrawTimeout);onlineDrawTimeout=null;
+  onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();
+  if(onlineClient&&onlineChannel){onlineClient.removeChannel(onlineChannel).catch(()=>{});}
+  onlineCoordinatorId=null;
+  if(!window.supabase?.createClient){
+    $('onlineLobbyStatus').textContent='ارتباط زنده بارگذاری نشد؛ صفحه را تازه‌سازی کن و دوباره وارد میز شو.';
+    onlinePollTimer=setInterval(onlinePoll,3000);onlinePoll();return;
+  }
+  onlineClient=window.supabase.createClient(BAAS_URL,BAAS_ANON_KEY);
+  onlineChannel=onlineClient.channel('daberna-room-'+onlineRoomId,{config:{presence:{key:currentUser.id}}})
+    .on('broadcast',{event:'room_changed'},onlineApplyBroadcast)
+    .on('presence',{event:'sync'},onlineReconcileCoordinator)
+    .subscribe(async status=>{
+      if(status==='SUBSCRIBED'){
+        clearInterval(onlinePollTimer);onlinePollTimer=null;
+        await onlineChannel.track({username:currentProfile?.username||'بازیکن'});
+        await onlinePoll();
+      }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
+        onlineChannel=null;onlineCoordinatorId=onlineState?.room?.host_id||null;
+        onlinePollTimer=setInterval(onlinePoll,3000);
+      }
+    });
+  onlinePoll();
+}
+function onlineApplyBroadcast(event){
+  const p=event?.payload||event;
+  if(!onlineState||!p?.table){onlinePoll();return;}
+  if(p.table==='daberna_rooms'){
+    if(p.op==='DELETE'){onlinePoll();return;}
+    Object.assign(onlineState.room,p.data||{});
+  }else if(p.table==='daberna_room_members'){
+    if(p.op==='DELETE'){
+      onlineState.members=onlineState.members.filter(m=>m.user_id!==p.id);
+    }else{
+      const d=p.data||{},old=onlineState.members.find(m=>m.user_id===d.user_id);
+      if(old)Object.assign(old,d);
+      else onlineState.members.push({...d,card:null,marks:d.marks||[]});
+      onlineState.members.sort((a,b)=>new Date(a.joined_at)-new Date(b.joined_at));
+    }
+  }else if(p.table==='daberna_room_calls'){
+    if(p.op==='DELETE')onlineState.calls=onlineState.calls.filter(c=>Number(c.number)!==Number(p.id));
+    else{
+      const d=p.data||{},old=onlineState.calls.find(c=>Number(c.number)===Number(d.number));
+      if(old)Object.assign(old,d);else onlineState.calls.push(d);
+      onlineState.calls.sort((a,b)=>new Date(a.called_at)-new Date(b.called_at));
+    }
+  }
+  renderOnlineState(onlineState);
+  onlineScheduleCoordinator();
+}
+function onlineReconcileCoordinator(){
+  if(!onlineChannel||!onlineState)return;
+  const onlineIds=Object.keys(onlineChannel.presenceState());
+  const hostId=onlineState.room.host_id;
+  const firstOnline=onlineState.members.find(m=>onlineIds.includes(m.user_id));
+  const next=onlineIds.includes(hostId)?hostId:(firstOnline?.user_id||null);
+  if(next!==onlineCoordinatorId){
+    onlineCoordinatorId=next;
+    clearTimeout(onlineDrawTimeout);onlineDrawTimeout=null;
+    onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();
+    onlineScheduleCoordinator();
+  }
+}
+function onlineScheduleCoordinator(){
+  clearTimeout(onlineDrawTimeout);onlineDrawTimeout=null;
+  onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();
+  if(!onlineState||onlineState.room.status!=='playing')return;
+  if(onlineChannel)onlineReconcileCoordinator();
+  else onlineCoordinatorId=onlineState.room.host_id;
+  if(onlineCoordinatorId!==currentUser.id)return;
+  const nextDraw=Date.parse(onlineState.room.next_draw_at||'');
+  if(Number.isFinite(nextDraw)){
+    onlineDrawTimeout=setTimeout(async()=>{
+      try{await onlineRpc('draw_daberna_number',{p_room_id:onlineRoomId});await onlinePoll();}
+      catch(e){$('onlineGameStatus').textContent=e.message||'قرعه‌کشی بعدی انجام نشد.';}
+    },Math.max(0,nextDraw-Date.now())+40);
+  }
+  for(const call of onlineState.calls||[]){
+    if(call.auto_processed_at)continue;
+    const n=Number(call.number);
+    const due=Date.parse(call.called_at)+30000;
+    if(onlineAutoTimers.has(n))continue;
+    const timer=setTimeout(async()=>{
+      onlineAutoTimers.delete(n);
+      try{await onlineRpc('process_daberna_auto_marks',{p_room_id:onlineRoomId});await onlinePoll();}
+      catch(e){console.warn('Auto mark processing failed',e);}
+    },Math.max(0,due-Date.now())+40);
+    onlineAutoTimers.set(n,timer);
+  }
+}
+async function createOnlineRoom(){
+  const b=$('createRoomBtn');b.disabled=true;$('onlineLobbyStatus').textContent='در حال ساخت میز...';
+  try{
+    const result=await onlineRpc('create_daberna_room',{p_card:makeCard()});
+    onlineRoomId=result.room_id;onlineRoomCode=result.code;
+    $('onlineBackBtn').classList.add('hidden');
+    $('onlineCreateJoin').classList.add('hidden');$('onlineRoomActions').classList.remove('hidden');
+    $('onlineRoomInfo').classList.remove('hidden');$('onlinePlayersTitle').classList.remove('hidden');
+    $('onlineLobbyStatus').textContent='میز ساخته شد؛ کد را برای دوستانت بفرست.';
+    onlineConnectRealtime();
+  }catch(e){$('onlineLobbyStatus').textContent=e.message||'ساخت میز ناموفق بود.';}
+  finally{b.disabled=false;}
+}
+async function joinOnlineRoom(){
+  const b=$('joinRoomBtn'),code=$('joinRoomCode').value.trim().toUpperCase();
+  if(!/^[A-F0-9]{6}$/.test(code)){ $('onlineLobbyStatus').textContent='کد میز باید ۶ حرف یا عدد باشد.';return; }
+  b.disabled=true;$('onlineLobbyStatus').textContent='در حال پیوستن به میز...';
+  try{
+    const result=await onlineRpc('join_daberna_room',{p_code:code,p_card:makeCard()});
+    onlineRoomId=result.room_id;onlineRoomCode=result.code;
+    $('onlineBackBtn').classList.add('hidden');
+    $('onlineCreateJoin').classList.add('hidden');$('onlineRoomActions').classList.remove('hidden');
+    $('onlineRoomInfo').classList.remove('hidden');$('onlinePlayersTitle').classList.remove('hidden');
+    $('onlineLobbyStatus').textContent='به میز پیوستی؛ منتظر شروع میزبان بمان.';
+    onlineStartPolling();
+  }catch(e){$('onlineLobbyStatus').textContent=e.message||'پیوستن به میز انجام نشد.';}
+  finally{b.disabled=false;}
+}
+function renderOnlineState(state){
+  onlineState=state;
+  const room=state.room,members=state.members||[],calls=state.calls||[];
+  $('onlineRoomInfo').textContent='کد میز: '+room.code+' · '+members.length+' از ۲۰ بازیکن · وضعیت: '+(room.status==='waiting'?'در انتظار شروع':room.status==='playing'?'در حال بازی':'پایان‌یافته');
+  $('onlinePlayers').innerHTML=members.map((m,i)=>'<div class="player"><strong>'+String(m.username).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+(m.user_id===room.host_id?' 👑':'')+'</strong><small>'+(m.user_id===currentUser.id?'شما':'بازیکن '+fa(i+1))+'</small></div>').join('');
+  $('onlineStartBtn').classList.toggle('hidden',!(room.status==='waiting'&&room.host_id===currentUser.id));
+  $('onlineStartBtn').disabled=members.length<2;
+  $('onlineLeaveBtn').classList.toggle('hidden',room.status!=='waiting');$('onlineReturnGameBtn').classList.toggle('hidden',room.status==='waiting');
+  $('onlineLobbyStatus').textContent=room.status==='waiting'?'منتظر بازیکنان هستیم؛ میزبان با حضور حداقل ۲ نفر می‌تواند شروع کند.':room.status==='playing'?'بازی شروع شده است.':'این مسابقه به پایان رسیده است.';
+  if(room.status==='playing'||room.status==='finished'){
+    $('onlineLobby').classList.add('hidden');$('onlineGame').classList.remove('hidden');
+    renderOnlineGame(state);
+  }else{
+    $('onlineGame').classList.add('hidden');$('onlineLobby').classList.remove('hidden');
+  }
+}
+function renderOnlineGame(state){
+  const room=state.room,members=state.members||[],calls=state.calls||[];
+  const me=members.find(m=>m.user_id===currentUser.id);
+  if(!me)return;
+  $('onlineRoundLabel').textContent=fa(members.length)+' / ۲۰ بازیکن';
+  $('onlineGameRoomCode').textContent='کد میز: '+room.code+' · قرعه‌کشی هر ۷ ثانیه';
+  const called=calls.map(c=>Number(c.number));
+  $('onlineNumberBoard').innerHTML=Array.from({length:90},(_,i)=>i+1).map(n=>'<div class="board-cell '+(called.includes(n)?'called':'')+'">'+fa(n)+'</div>').join('');
+  $('onlineMyCard').innerHTML='<div class="player-card"><div class="card-head"><span>کارت اختصاصی شما</span><span>۱۵ عدد</span></div><div class="card-grid">'+me.card.flat().map(n=>n===null?'<div class="cell empty"></div>':'<div class="cell '+(me.marks.includes(Number(n))?'marked':called.includes(Number(n))?'selectable':'')+'" data-online-number="'+n+'">'+fa(n)+'</div>').join('')+'</div></div>';
+  const recent=called.slice(-5).reverse();
+  $('onlineCalledBalls').innerHTML=Array.from({length:5},(_,i)=>recent[i]===undefined?'<span class="ball-placeholder"></span>':'<span class="ball '+(i===0?'latest':'')+'">'+fa(recent[i])+'</span>').join('');
+  const winner=members.find(m=>m.user_id===room.winner_id);
+  $('onlineWinner').classList.toggle('hidden',!winner);
+  if(winner){$('onlineWinner').textContent='';const winnerLabel=document.createElement('b');winnerLabel.textContent='🏆 '+winner.username+' برنده شد!';$('onlineWinner').appendChild(winnerLabel);}
+  $('onlineGameStatus').textContent=room.status==='finished'?(winner?'مسابقه تمام شد.':'مسابقه پایان یافت.'):'عدد خوانده‌شده را در کارت خودت علامت بزن؛ بعد از ۳۰ ثانیه فقط همان عدد خودکار ثبت می‌شود.';
+  calls.forEach(c=>{const n=Number(c.number);if(!onlineSeenCalls.has(n)){onlineSeenCalls.add(n);if(onlineSeenCalls.size===1||Date.now()-new Date(c.called_at).getTime()<2500)announceNumber(n);}});
+}
+async function onlinePoll(){
+  if(!onlineRoomId||onlinePollBusy)return;
+  onlinePollBusy=true;
+  try{
+    const state=await onlineRpc('get_daberna_room_state',{p_room_id:onlineRoomId});
+    renderOnlineState(state);
+    onlineScheduleCoordinator();
+  }catch(e){$('onlineLobbyStatus').textContent=e.message||'ارتباط با میز قطع شد؛ دوباره تلاش می‌کنیم.';}
+  finally{onlinePollBusy=false;}
+}
+async function startOnlineRoom(){
+  const b=$('onlineStartBtn');b.disabled=true;
+  try{await onlineRpc('start_daberna_room',{p_room_id:onlineRoomId});await prepareNumberAudio();await onlinePoll();}
+  catch(e){$('onlineLobbyStatus').textContent=e.message||'شروع بازی ناموفق بود.';}
+  finally{b.disabled=false;}
+}
+async function markOnlineNumber(n){
+  if(!onlineRoomId||onlineState?.room?.status!=='playing')return;
+  try{
+    await onlineRpc('mark_daberna_number',{p_room_id:onlineRoomId,p_number:n});
+    await onlinePoll();
+  }catch(e){$('onlineGameStatus').textContent=e.message||'علامت‌گذاری انجام نشد.';}
+}
+async function leaveOnlineRoom(){
+  if(!onlineRoomId)return;
+  const b=$('onlineLeaveBtn');if(b)b.disabled=true;
+  try{
+    await onlineRpc('leave_daberna_room',{p_room_id:onlineRoomId});
+    clearInterval(onlinePollTimer);onlinePollTimer=null;onlineRoomId=null;
+    $('onlineLobby').classList.add('hidden');$('onlineGame').classList.add('hidden');$('setup').classList.remove('hidden');
+  }catch(e){$('onlineLobbyStatus').textContent=e.message||'خروج از میز انجام نشد.';}
+  finally{if(b)b.disabled=false;}
+}
+$('openOnlineBtn').addEventListener('click',openOnlineLobby);
+$('onlineBackBtn').addEventListener('click',()=>{$('onlineLobby').classList.add('hidden');$('setup').classList.remove('hidden');});
+$('createRoomBtn').addEventListener('click',createOnlineRoom);
+$('joinRoomBtn').addEventListener('click',joinOnlineRoom);
+$('onlineStartBtn').addEventListener('click',startOnlineRoom);
+$('onlineLeaveBtn').addEventListener('click',leaveOnlineRoom);
+$('onlineReturnGameBtn').addEventListener('click',()=>{$('onlineLobby').classList.add('hidden');$('onlineGame').classList.remove('hidden');});
+$('onlineGameLeaveBtn').addEventListener('click',()=>{$('onlineGame').classList.add('hidden');$('onlineLobby').classList.remove('hidden');});
+$('copyRoomCodeBtn').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(onlineRoomCode);$('onlineLobbyStatus').textContent='کد میز کپی شد.';}
+  catch(e){$('onlineLobbyStatus').textContent='کد میز: '+onlineRoomCode+' (آن را دستی کپی کن).';}
+});
+$('onlineMyCard').addEventListener('click',e=>{
+  const cell=e.target.closest('[data-online-number]');
+  if(!cell)return;
+  const n=Number(cell.dataset.onlineNumber);
+  if(!onlineState?.calls?.some(c=>Number(c.number)===n))return;
+  const me=onlineState.members.find(m=>m.user_id===currentUser.id);
+  if(!me||me.marks.includes(n))return;
+  markOnlineNumber(n);
+});
 
 </script>
 </body></html>
