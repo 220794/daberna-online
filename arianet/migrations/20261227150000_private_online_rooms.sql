@@ -239,6 +239,10 @@ begin
   where room_id = p_room_id and user_id = auth.uid() for update;
   if not found then raise exception 'room_membership_required'; end if;
 
+  if not exists (select 1 from public.daberna_rooms where id = p_room_id and status = 'playing') then
+    raise exception 'room_not_playing';
+  end if;
+
   select * into v_call from public.daberna_room_calls
   where room_id = p_room_id and number = p_number;
   if not found then raise exception 'number_not_called'; end if;
@@ -386,3 +390,36 @@ grant execute on function public.draw_daberna_number(uuid) to authenticated;
 grant execute on function public.mark_daberna_number(uuid,integer) to authenticated;
 grant execute on function public.process_daberna_auto_marks(uuid) to authenticated;
 grant execute on function public.get_daberna_room_state(uuid) to authenticated;
+
+create or replace function public.leave_daberna_room(p_room_id uuid)
+returns jsonb
+language plpgsql security definer
+set search_path = public, auth, pg_temp
+as $$
+declare
+  v_room public.daberna_rooms%rowtype;
+  v_count integer;
+begin
+  if auth.uid() is null then raise exception 'authentication_required'; end if;
+  select * into v_room from public.daberna_rooms where id = p_room_id for update;
+  if not found then return jsonb_build_object('left', true); end if;
+  if v_room.status <> 'waiting' then raise exception 'cannot_leave_started_room'; end if;
+  if not exists (select 1 from public.daberna_room_members where room_id=p_room_id and user_id=auth.uid()) then
+    raise exception 'room_membership_required';
+  end if;
+
+  select count(*) into v_count from public.daberna_room_members where room_id=p_room_id;
+  if v_room.host_id = auth.uid() and v_count > 1 then
+    raise exception 'host_cannot_leave_with_players';
+  end if;
+
+  delete from public.daberna_room_members where room_id=p_room_id and user_id=auth.uid();
+  if v_room.host_id = auth.uid() then
+    delete from public.daberna_rooms where id=p_room_id;
+  end if;
+  return jsonb_build_object('left', true);
+end;
+$$;
+
+revoke all on function public.leave_daberna_room(uuid) from public, anon;
+grant execute on function public.leave_daberna_room(uuid) to authenticated;
