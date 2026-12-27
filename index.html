@@ -597,6 +597,7 @@ async function createOnlineRoom(){
   try{
     const result=await onlineRpc('create_daberna_room',{p_card:makeCard()});
     onlineRoomId=result.room_id;onlineRoomCode=result.code;
+    $('onlineBackBtn').classList.add('hidden');
     $('onlineCreateJoin').classList.add('hidden');$('onlineRoomActions').classList.remove('hidden');
     $('onlineRoomInfo').classList.remove('hidden');$('onlinePlayersTitle').classList.remove('hidden');
     $('onlineLobbyStatus').textContent='میز ساخته شد؛ کد را برای دوستانت بفرست.';
@@ -611,6 +612,7 @@ async function joinOnlineRoom(){
   try{
     const result=await onlineRpc('join_daberna_room',{p_code:code,p_card:makeCard()});
     onlineRoomId=result.room_id;onlineRoomCode=result.code;
+    $('onlineBackBtn').classList.add('hidden');
     $('onlineCreateJoin').classList.add('hidden');$('onlineRoomActions').classList.remove('hidden');
     $('onlineRoomInfo').classList.remove('hidden');$('onlinePlayersTitle').classList.remove('hidden');
     $('onlineLobbyStatus').textContent='به میز پیوستی؛ منتظر شروع میزبان بمان.';
