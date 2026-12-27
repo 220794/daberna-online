@@ -25,6 +25,7 @@ create table if not exists public.daberna_room_calls (
   room_id uuid not null references public.daberna_rooms(id) on delete cascade,
   number smallint not null check (number between 1 and 90),
   called_at timestamptz not null default now(),
+  auto_processed_at timestamptz,
   primary key (room_id, number)
 );
 
@@ -260,6 +261,12 @@ begin
   update public.daberna_room_members
   set marks = case when p_number = any(marks) then marks else array_append(marks, p_number) end
   where room_id = p_room_id and user_id = auth.uid();
+
+  update public.daberna_room_calls
+  set auto_processed_at = now()
+  where room_id = p_room_id
+    and called_at <= now() - interval '30 seconds'
+    and auto_processed_at is null;
 
   select m.user_id into v_winner
   from public.daberna_room_members m
