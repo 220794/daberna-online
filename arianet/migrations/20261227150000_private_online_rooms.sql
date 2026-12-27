@@ -204,6 +204,64 @@ begin
 end;
 $$;
 
+create or replace function public.process_daberna_auto_marks(p_room_id uuid)
+returns jsonb
+language plpgsql security definer
+set search_path = public, auth, pg_temp
+as $$
+declare
+  v_winner uuid;
+  v_call record;
+begin
+  if auth.uid() is null or not public.is_daberna_room_member(p_room_id) then
+    raise exception 'room_membership_required';
+  end if;
+
+  for v_call in
+    select number from public.daberna_room_calls
+    where room_id = p_room_id and called_at <= now() - interval '30 seconds' and auto_processed_at is null
+  loop
+    update public.daberna_room_members m
+    set marks = array_append(m.marks, v_call.number)
+    where m.room_id = p_room_id
+      and not (v_call.number = any(m.marks))
+      and exists (
+        select 1
+        from jsonb_array_elements(m.card) as r(row_data)
+        cross join jsonb_array_elements(r.row_data) as c(cell)
+        where c.cell <> 'null'::jsonb
+          and (c.cell #>> '{}')::integer = v_call.number
+      );
+  end loop;
+
+  update public.daberna_room_calls
+  set auto_processed_at = now()
+  where room_id = p_room_id
+    and called_at <= now() - interval '30 seconds'
+    and auto_processed_at is null;
+
+  select m.user_id into v_winner
+  from public.daberna_room_members m
+  where m.room_id = p_room_id
+    and not exists (
+      select 1
+      from jsonb_array_elements(m.card) as r(row_data)
+      cross join jsonb_array_elements(r.row_data) as c(cell)
+      where c.cell <> 'null'::jsonb
+        and not ((c.cell #>> '{}')::integer = any(m.marks))
+    )
+  order by m.joined_at
+  limit 1;
+
+  if v_winner is not null then
+    update public.daberna_rooms set status = 'finished', winner_id = v_winner
+    where id = p_room_id and status = 'playing';
+  end if;
+
+  return jsonb_build_object('processed', true, 'winner_id', v_winner);
+end;
+$$;
+
 create or replace function public.draw_daberna_number(p_room_id uuid)
 returns jsonb
 language plpgsql security definer
@@ -310,64 +368,6 @@ begin
   end if;
 
   return jsonb_build_object('marked', true, 'winner_id', v_winner);
-end;
-$$;
-
-create or replace function public.process_daberna_auto_marks(p_room_id uuid)
-returns jsonb
-language plpgsql security definer
-set search_path = public, auth, pg_temp
-as $$
-declare
-  v_winner uuid;
-  v_call record;
-begin
-  if auth.uid() is null or not public.is_daberna_room_member(p_room_id) then
-    raise exception 'room_membership_required';
-  end if;
-
-  for v_call in
-    select number from public.daberna_room_calls
-    where room_id = p_room_id and called_at <= now() - interval '30 seconds' and auto_processed_at is null
-  loop
-    update public.daberna_room_members m
-    set marks = array_append(m.marks, v_call.number)
-    where m.room_id = p_room_id
-      and not (v_call.number = any(m.marks))
-      and exists (
-        select 1
-        from jsonb_array_elements(m.card) as r(row_data)
-        cross join jsonb_array_elements(r.row_data) as c(cell)
-        where c.cell <> 'null'::jsonb
-          and (c.cell #>> '{}')::integer = v_call.number
-      );
-  end loop;
-
-  update public.daberna_room_calls
-  set auto_processed_at = now()
-  where room_id = p_room_id
-    and called_at <= now() - interval '30 seconds'
-    and auto_processed_at is null;
-
-  select m.user_id into v_winner
-  from public.daberna_room_members m
-  where m.room_id = p_room_id
-    and not exists (
-      select 1
-      from jsonb_array_elements(m.card) as r(row_data)
-      cross join jsonb_array_elements(r.row_data) as c(cell)
-      where c.cell <> 'null'::jsonb
-        and not ((c.cell #>> '{}')::integer = any(m.marks))
-    )
-  order by m.joined_at
-  limit 1;
-
-  if v_winner is not null then
-    update public.daberna_rooms set status = 'finished', winner_id = v_winner
-    where id = p_room_id and status = 'playing';
-  end if;
-
-  return jsonb_build_object('processed', true, 'winner_id', v_winner);
 end;
 $$;
 
