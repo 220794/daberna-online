@@ -600,15 +600,44 @@ function onlineConnectRealtime(){
   }
   onlineClient=window.supabase.createClient(BAAS_URL,BAAS_ANON_KEY);
   onlineChannel=onlineClient.channel('daberna-room-'+onlineRoomId,{config:{presence:{key:currentUser.id}}})
-    .on('broadcast',{event:'room_changed'},()=>onlinePoll())
+    .on('broadcast',{event:'room_changed'},onlineApplyBroadcast)
     .on('presence',{event:'sync'},onlineReconcileCoordinator)
     .subscribe(async status=>{
       if(status==='SUBSCRIBED'){
         await onlineChannel.track({username:currentProfile?.username||'بازیکن'});
         await onlinePoll();
+      }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
+        onlineChannel=null;onlineCoordinatorId=onlineState?.room?.host_id||null;
+        onlinePollTimer=setInterval(onlinePoll,3000);
       }
     });
   onlinePoll();
+}
+function onlineApplyBroadcast(event){
+  const p=event?.payload||event;
+  if(!onlineState||!p?.table){onlinePoll();return;}
+  if(p.table==='daberna_rooms'){
+    if(p.op==='DELETE'){onlinePoll();return;}
+    Object.assign(onlineState.room,p.data||{});
+  }else if(p.table==='daberna_room_members'){
+    if(p.op==='DELETE'){
+      onlineState.members=onlineState.members.filter(m=>m.user_id!==p.id);
+    }else{
+      const d=p.data||{},old=onlineState.members.find(m=>m.user_id===d.user_id);
+      if(old)Object.assign(old,d);
+      else onlineState.members.push({...d,card:null,marks:d.marks||[]});
+      onlineState.members.sort((a,b)=>new Date(a.joined_at)-new Date(b.joined_at));
+    }
+  }else if(p.table==='daberna_room_calls'){
+    if(p.op==='DELETE')onlineState.calls=onlineState.calls.filter(c=>Number(c.number)!==Number(p.id));
+    else{
+      const d=p.data||{},old=onlineState.calls.find(c=>Number(c.number)===Number(d.number));
+      if(old)Object.assign(old,d);else onlineState.calls.push(d);
+      onlineState.calls.sort((a,b)=>new Date(a.called_at)-new Date(b.called_at));
+    }
+  }
+  renderOnlineState(onlineState);
+  onlineScheduleCoordinator();
 }
 function onlineReconcileCoordinator(){
   if(!onlineChannel||!onlineState)return;
@@ -682,7 +711,7 @@ function renderOnlineState(state){
   onlineState=state;
   const room=state.room,members=state.members||[],calls=state.calls||[];
   $('onlineRoomInfo').textContent='کد میز: '+room.code+' · '+members.length+' از ۲۰ بازیکن · وضعیت: '+(room.status==='waiting'?'در انتظار شروع':room.status==='playing'?'در حال بازی':'پایان‌یافته');
-  $('onlinePlayers').innerHTML=members.map((m,i)=>'<div class="player"><strong>'+String(m.username).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+(m.is_host?' 👑':'')+'</strong><small>'+(m.user_id===currentUser.id?'شما':'بازیکن '+fa(i+1))+'</small></div>').join('');
+  $('onlinePlayers').innerHTML=members.map((m,i)=>'<div class="player"><strong>'+String(m.username).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+(m.user_id===room.host_id?' 👑':'')+'</strong><small>'+(m.user_id===currentUser.id?'شما':'بازیکن '+fa(i+1))+'</small></div>').join('');
   $('onlineStartBtn').classList.toggle('hidden',!(room.status==='waiting'&&room.host_id===currentUser.id));
   $('onlineStartBtn').disabled=members.length<2;
   $('onlineLeaveBtn').classList.toggle('hidden',room.status!=='waiting');
