@@ -38,7 +38,7 @@ alter table public.daberna_room_members enable row level security;
 alter table public.daberna_room_calls enable row level security;
 
 revoke all on public.daberna_rooms, public.daberna_room_members, public.daberna_room_calls from anon, authenticated;
-grant select on public.daberna_rooms, public.daberna_room_members, public.daberna_room_calls to authenticated;
+-- All room reads go through the membership-checked RPC; never expose other players' cards via REST.
 
 create or replace function public.is_daberna_room_member(p_room_id uuid)
 returns boolean
@@ -352,7 +352,7 @@ begin
   if not found then raise exception 'room_not_found'; end if;
 
   select coalesce(jsonb_agg(jsonb_build_object(
-    'user_id', m.user_id, 'username', m.username, 'card', m.card,
+    'user_id', m.user_id, 'username', m.username, 'card', case when m.user_id = auth.uid() then m.card else null end,
     'marks', to_jsonb(m.marks), 'joined_at', m.joined_at,
     'is_host', m.user_id = v_room.host_id
   ) order by m.joined_at), '[]'::jsonb)
