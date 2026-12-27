@@ -262,12 +262,6 @@ begin
   set marks = case when p_number = any(marks) then marks else array_append(marks, p_number) end
   where room_id = p_room_id and user_id = auth.uid();
 
-  update public.daberna_room_calls
-  set auto_processed_at = now()
-  where room_id = p_room_id
-    and called_at <= now() - interval '30 seconds'
-    and auto_processed_at is null;
-
   select m.user_id into v_winner
   from public.daberna_room_members m
   where m.room_id = p_room_id
@@ -305,7 +299,7 @@ begin
 
   for v_call in
     select number from public.daberna_room_calls
-    where room_id = p_room_id and called_at <= now() - interval '30 seconds'
+    where room_id = p_room_id and called_at <= now() - interval '30 seconds' and auto_processed_at is null
   loop
     update public.daberna_room_members m
     set marks = array_append(m.marks, v_call.number)
@@ -319,6 +313,12 @@ begin
           and (c.cell #>> '{}')::integer = v_call.number
       );
   end loop;
+
+  update public.daberna_room_calls
+  set auto_processed_at = now()
+  where room_id = p_room_id
+    and called_at <= now() - interval '30 seconds'
+    and auto_processed_at is null;
 
   select m.user_id into v_winner
   from public.daberna_room_members m
@@ -367,7 +367,7 @@ begin
   from public.daberna_room_members m where m.room_id = p_room_id;
 
   select coalesce(jsonb_agg(jsonb_build_object(
-    'number', c.number, 'called_at', c.called_at
+    'number', c.number, 'called_at', c.called_at, 'auto_processed_at', c.auto_processed_at
   ) order by c.called_at), '[]'::jsonb)
   into v_calls
   from public.daberna_room_calls c where c.room_id = p_room_id;
