@@ -736,7 +736,7 @@ function renderOnlineGame(state){
   $('onlineCalledBalls').innerHTML=Array.from({length:5},(_,i)=>recent[i]===undefined?'<span class="ball-placeholder"></span>':'<span class="ball '+(i===0?'latest':'')+'">'+fa(recent[i])+'</span>').join('');
   const winner=members.find(m=>m.user_id===room.winner_id);
   $('onlineWinner').classList.toggle('hidden',!winner);
-  if(winner)$('onlineWinner').innerHTML='<b>🏆 '+winner.username+' برنده شد!</b>';
+  if(winner){$('onlineWinner').textContent='';const winnerLabel=document.createElement('b');winnerLabel.textContent='🏆 '+winner.username+' برنده شد!';$('onlineWinner').appendChild(winnerLabel);}
   $('onlineGameStatus').textContent=room.status==='finished'?(winner?'مسابقه تمام شد.':'مسابقه پایان یافت.'):'عدد خوانده‌شده را در کارت خودت علامت بزن؛ بعد از ۳۰ ثانیه فقط همان عدد خودکار ثبت می‌شود.';
   calls.forEach(c=>{const n=Number(c.number);if(!onlineSeenCalls.has(n)){onlineSeenCalls.add(n);if(onlineSeenCalls.size===1||Date.now()-new Date(c.called_at).getTime()<2500)announceNumber(n);}});
 }
