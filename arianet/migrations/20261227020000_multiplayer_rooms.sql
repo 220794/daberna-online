@@ -50,23 +50,22 @@ declare
   v_distinct_count integer;
   v_text text;
 begin
-  if p_cards is null or jsonb_typeof(p_cards) <> 'array'
-     or jsonb_array_length(p_cards) < 1 or jsonb_array_length(p_cards) > 3 then
+  if p_cards is null then return false; end if;
+  if jsonb_typeof(p_cards) <> 'array' then return false; end if;
+  if jsonb_array_length(p_cards) < 1 or jsonb_array_length(p_cards) > 3 then
     return false;
   end if;
 
   for v_card in select value from jsonb_array_elements(p_cards)
   loop
-    if jsonb_typeof(v_card) <> 'array' or jsonb_array_length(v_card) <> 3 then
-      return false;
-    end if;
+    if jsonb_typeof(v_card) <> 'array' then return false; end if;
+    if jsonb_array_length(v_card) <> 3 then return false; end if;
     v_card_numbers := array[]::integer[];
 
     for v_row in select value from jsonb_array_elements(v_card)
     loop
-      if jsonb_typeof(v_row) <> 'array' or jsonb_array_length(v_row) <> 9 then
-        return false;
-      end if;
+      if jsonb_typeof(v_row) <> 'array' then return false; end if;
+      if jsonb_array_length(v_row) <> 9 then return false; end if;
       v_row_count := 0;
 
       for v_col in 1..9
