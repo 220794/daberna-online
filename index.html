@@ -731,7 +731,7 @@ function renderOnlineGame(state){
   $('onlineGameRoomCode').textContent='کد میز: '+room.code+' · قرعه‌کشی هر ۷ ثانیه';
   const called=calls.map(c=>Number(c.number));
   $('onlineNumberBoard').innerHTML=Array.from({length:90},(_,i)=>i+1).map(n=>'<div class="board-cell '+(called.includes(n)?'called':'')+'">'+fa(n)+'</div>').join('');
-  $('onlineMyCard').innerHTML='<div class="player-card"><div class="card-head"><span>کارت اختصاصی شما</span><span>۱۵ عدد</span></div><div class="card-grid">'+me.card.flat().map(n=>n===null?'<div class="cell empty"></div>':'<div class="cell '+(me.marks.includes(Number(n))?'marked':'')+'" data-online-number="'+n+'">'+fa(n)+'</div>').join('')+'</div></div>';
+  $('onlineMyCard').innerHTML='<div class="player-card"><div class="card-head"><span>کارت اختصاصی شما</span><span>۱۵ عدد</span></div><div class="card-grid">'+me.card.flat().map(n=>n===null?'<div class="cell empty"></div>':'<div class="cell '+(me.marks.includes(Number(n))?'marked':called.includes(Number(n))?'selectable':'')+'" data-online-number="'+n+'">'+fa(n)+'</div>').join('')+'</div></div>';
   const recent=called.slice(-5).reverse();
   $('onlineCalledBalls').innerHTML=Array.from({length:5},(_,i)=>recent[i]===undefined?'<span class="ball-placeholder"></span>':'<span class="ball '+(i===0?'latest':'')+'">'+fa(recent[i])+'</span>').join('');
   const winner=members.find(m=>m.user_id===room.winner_id);
