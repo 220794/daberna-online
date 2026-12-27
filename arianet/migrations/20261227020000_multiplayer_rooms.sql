@@ -9,6 +9,7 @@ create table if not exists public.daberna_rooms (
   status text not null default 'waiting' check (status in ('waiting','playing','finished')),
   called_numbers integer[] not null default '{}',
   winner_user_id uuid references auth.users(id),
+  winner_user_ids uuid[] not null default '{}',
   created_at timestamptz not null default now(),
   started_at timestamptz,
   updated_at timestamptz not null default now(),
@@ -119,6 +120,7 @@ as $$
     'status', r.status,
     'called_numbers', to_jsonb(r.called_numbers),
     'winner_user_id', r.winner_user_id,
+    'winner_user_ids', to_jsonb(r.winner_user_ids),
     'started_at', r.started_at,
     'players', coalesce((
       select jsonb_agg(jsonb_build_object(
@@ -268,7 +270,7 @@ declare
   v_room public.daberna_rooms%rowtype;
   v_number integer;
   v_called integer[];
-  v_winner uuid;
+  v_winners uuid[] := '{}';
 begin
   if v_user_id is null then raise exception 'ابتدا وارد حساب شو.'; end if;
   select * into v_room from public.daberna_rooms r where r.code = upper(trim(p_code)) for update;
@@ -289,7 +291,7 @@ begin
 
   v_called := array_append(v_room.called_numbers, v_number);
 
-  select rp.user_id into v_winner
+  select coalesce(array_agg(rp.user_id order by rp.joined_at), '{}'::uuid[]) into v_winners
   from public.daberna_room_players rp
   where rp.room_id = v_room.id
     and exists (
@@ -302,14 +304,13 @@ begin
         where jsonb_typeof(cell.value) <> 'null'
           and not ((cell.value #>> '{}')::integer = any(v_called))
       )
-    )
-  order by rp.joined_at
-  limit 1;
+    );
 
   update public.daberna_rooms
   set called_numbers = v_called,
-      status = case when v_winner is null then 'playing' else 'finished' end,
-      winner_user_id = v_winner,
+      status = case when cardinality(v_winners) = 0 then 'playing' else 'finished' end,
+      winner_user_id = v_winners[1],
+      winner_user_ids = v_winners,
       updated_at = now()
   where id = v_room.id;
 
@@ -368,6 +369,7 @@ begin
   update public.daberna_rooms
   set host_user_id = case when host_user_id = v_user_id then v_next_host else host_user_id end,
       winner_user_id = case when winner_user_id = v_user_id then null else winner_user_id end,
+      winner_user_ids = array_remove(winner_user_ids, v_user_id),
       updated_at = now()
   where id = v_room.id;
 
