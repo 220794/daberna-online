@@ -330,3 +330,50 @@ grant execute on function public.join_daberna_room(text, jsonb) to authenticated
 grant execute on function public.get_daberna_room(text) to authenticated;
 grant execute on function public.start_daberna_room(text) to authenticated;
 grant execute on function public.draw_daberna_number(text) to authenticated;
+
+
+create or replace function public.leave_daberna_room(p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_room public.daberna_rooms%rowtype;
+  v_next_host uuid;
+begin
+  if v_user_id is null then raise exception 'ابتدا وارد حساب شو.'; end if;
+  select * into v_room
+  from public.daberna_rooms r
+  where r.code = upper(trim(p_code))
+  for update;
+  if not found then return jsonb_build_object('left', true, 'room_deleted', true); end if;
+
+  delete from public.daberna_room_players
+  where room_id = v_room.id and user_id = v_user_id;
+  if not found then raise exception 'شما عضو این اتاق نیستی.'; end if;
+
+  select rp.user_id into v_next_host
+  from public.daberna_room_players rp
+  where rp.room_id = v_room.id
+  order by rp.joined_at
+  limit 1;
+
+  if v_next_host is null then
+    delete from public.daberna_rooms where id = v_room.id;
+    return jsonb_build_object('left', true, 'room_deleted', true);
+  end if;
+
+  update public.daberna_rooms
+  set host_user_id = case when host_user_id = v_user_id then v_next_host else host_user_id end,
+      winner_user_id = case when winner_user_id = v_user_id then null else winner_user_id end,
+      updated_at = now()
+  where id = v_room.id;
+
+  return jsonb_build_object('left', true, 'room_deleted', false);
+end;
+$$;
+
+revoke all on function public.leave_daberna_room(text) from public, anon, authenticated;
+grant execute on function public.leave_daberna_room(text) to authenticated;
