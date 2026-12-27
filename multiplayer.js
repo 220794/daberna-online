@@ -46,6 +46,7 @@
     state.room = room;
     const players = room.players || [];
     const called = room.called_numbers || [];
+    const winnerIds = Array.isArray(room.winner_user_ids) ? room.winner_user_ids : (room.winner_user_id ? [room.winner_user_id] : []);
     const mine = players.find(p => p.user_id === userId());
     const isHost = room.host_user_id === userId();
     el('roomCodeValue').textContent = room.code;
@@ -69,7 +70,7 @@
     }
 
     el('roomPlayers').innerHTML = players.map(p => {
-      const isWinner = p.user_id === room.winner_user_id;
+      const isWinner = winnerIds.includes(p.user_id);
       const isMe = p.user_id === userId();
       return '<div class="player ' + (isWinner ? 'winner' : '') + '"><strong>' +
         escapeHtml(p.username) + (isMe ? ' (شما)' : '') + (isWinner ? ' 🏆' : '') +
@@ -81,8 +82,10 @@
     el('hostStartBtn').disabled = players.length < 2;
     el('winner').classList.toggle('hidden', room.status !== 'finished');
     if (room.status === 'finished') {
-      const winner = players.find(p => p.user_id === room.winner_user_id);
-      el('winner').textContent = winner ? '🏆 ' + winner.username + ' برنده مسابقه شد!' : 'مسابقه پایان یافت.';
+      const winners = players.filter(p => winnerIds.includes(p.user_id));
+      el('winner').textContent = winners.length
+        ? '🏆 برندگان مسابقه: ' + winners.map(p => p.username).join('، ')
+        : 'مسابقه پایان یافت.';
       el('status').textContent = 'مسابقه تمام شد؛ ' + fa(called.length) + ' عدد خوانده شد.';
     } else if (room.status === 'playing') {
       el('status').textContent = isHost ? 'مسابقه زنده است؛ قرعه‌کشی هر ۴ ثانیه انجام می‌شود.' : 'مسابقه زنده است؛ اعداد به‌صورت خودکار همگام می‌شوند.';
