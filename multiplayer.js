@@ -118,6 +118,9 @@
         const next = await rpc('draw_daberna_number', { p_code: state.room.code });
         renderRoom(next);
       } catch (error) {
+        // Stop the previous host's draw loop immediately. Polling will
+        // discover the current host and renderRoom will start the right loop.
+        stopDrawLoop();
         el('status').textContent = error.message;
       } finally {
         state.busy = false;
@@ -206,12 +209,13 @@
 
   el('restartBtn').addEventListener('click', async () => {
     const code = roomCode();
+    // Stop local activity before asking the server to transfer host ownership.
+    stopPolling();
+    stopDrawLoop();
     if (code && token()) {
       try { await rpc('leave_daberna_room', { p_code: code }); }
       catch (error) { console.warn('Room leave failed:', error); }
     }
-    stopPolling();
-    stopDrawLoop();
     state.room = null;
     state.lastCalled = 0;
     sessionStorage.removeItem('daberna_room_code');
