@@ -138,6 +138,116 @@ input:focus,select:focus{outline:2px solid #9dbcf0;border-color:#4c85d7}
 footer{color:#7d8798}
 @media(max-width:520px){.panel{box-shadow:0 4px 0 #dce5f2,0 9px 18px #284d7c12}.player-card{box-shadow:0 4px 0 #d0dced,0 7px 12px #234d9112}}
 
+
+/* Burgundy & gold luxury theme */
+:root{
+ --green:#4b1028;--green2:#751b3d;--gold:#e5bd68;--cream:#fff7e9;
+ --ink:#321923;--muted:#8b737b;--line:#ead9c7;
+ --blue-dark:#4b1028;--blue-soft:#f8eaf0;--orange:#d98b3e;
+}
+html,body,button,input,select{font-family:'Vazirmatn',Tahoma,Arial,sans-serif}
+body{
+ color:var(--ink);
+ background:
+  radial-gradient(ellipse at 12% 8%,#8a2949aa 0,transparent 34%),
+  radial-gradient(ellipse at 90% 88%,#a77a36aa 0,transparent 30%),
+  linear-gradient(145deg,#210b16 0%,#4b1028 48%,#2a0c1b 100%);
+}
+header{
+ background:linear-gradient(135deg,#260b18 0%,#641631 52%,#8b2948 100%);
+ border-bottom:3px solid #c79a4a;
+ box-shadow:0 7px 0 #2b0b19,0 13px 28px #16050d70;
+}
+.brand{color:#f2d58e}.subtitle{color:#f6e8d0}
+.panel{
+ background:linear-gradient(155deg,#fffdf8 0%,#fff4e2 100%);
+ border:1px solid #d7b875;border-radius:20px;
+ box-shadow:0 5px 0 #6c263d,0 12px 26px #17071035;
+}
+h2{color:#681b38;font-weight:900}
+button{
+ background:linear-gradient(180deg,#9a3454 0%,#641631 100%);
+ border:1px solid #d5ad62;border-bottom:4px solid #3b0d20;
+ border-radius:14px;box-shadow:0 4px 10px #3b0d2038;color:#fff8e9;
+}
+button:hover{filter:brightness(1.08)}
+button:active{transform:translateY(3px);border-bottom-width:1px;box-shadow:0 1px 4px #3b0d2038}
+input,select{
+ border:1px solid #d8c19a;background:#fffdf8;color:#321923;
+ box-shadow:inset 0 2px 3px #4b10280d;
+}
+input:focus,select:focus{outline:2px solid #e5bd68;border-color:#9a3454}
+.rule{background:#f8ecdf;border:1px solid #e7d3b4;color:#674653}
+.stats .stat,.profile-stat{
+ background:linear-gradient(145deg,#fffdf8,#f8e9d8);
+ border:1px solid #e6d1ad;box-shadow:0 3px 0 #ead8bd,0 7px 13px #4b102812;
+}
+.stat b,.profile-stat b{color:#741b3d}
+.draw-layout .number-board-wrap,.recent-wrap{
+ background:linear-gradient(145deg,#fffdf8,#f8ecdf);
+ border:1px solid #dfc99f;box-shadow:0 4px 0 #ead8bd,0 8px 16px #4b102812;
+}
+.number-board-title,.called-title{color:#741b3d}
+.board-cell{border-color:#ddc9a8;color:#4a2633;background:#fffdf8}
+.board-cell.called{
+ background:linear-gradient(145deg,#f0c66d,#c9822e);border-color:#a96720;
+ box-shadow:inset 0 1px 2px #fff8,0 2px 0 #9d5b1e;color:#321923;
+}
+.ball{background:linear-gradient(145deg,#a43b5d,#641631);box-shadow:0 3px 0 #3b0d20,0 5px 9px #3b0d2038}
+.ball.latest{background:linear-gradient(145deg,#ffe39a,#d9a844);color:#4b2b12;box-shadow:0 3px 0 #a77a2e,0 5px 9px #a77a2e38}
+.player-card{
+ border:1px solid #ddc49a;border-bottom:4px solid #c9a96d;
+ background:linear-gradient(145deg,#fffdf8,#fff5e7);
+ box-shadow:0 5px 12px #4b10281c;
+}
+.card-head{color:#741b3d}
+.cell{border-color:#e0cfb5;color:#442633;background:#fffdf8}
+.cell.empty{background:#f7efe5}
+.cell.marked{background:#ffe2b5;color:#873e16;border-color:#d89b4c;box-shadow:inset 0 1px 2px #fff}
+.cell.selectable{background:#fff1d5;border:2px solid #c58a35;box-shadow:0 2px 0 #ead4a9}
+.player{border:1px solid #e2d0b1;border-bottom:3px solid #d5bd91;background:#fffdf8;box-shadow:0 3px 8px #4b102812}
+.player.winner{border-color:#d9ad55;background:#fff5d9}
+.status{color:#741b3d}
+.winnerbox{
+ background:linear-gradient(145deg,#fff4d5,#f7dfaa);
+ border:1px solid #d9ad55;box-shadow:0 4px 0 #c69b4b,0 8px 18px #9a741b20;
+}
+.profile-avatar{background:linear-gradient(145deg,#f8e7d0,#ead1b0);color:#741b3d;border:2px solid #d9bd87;box-shadow:0 3px 0 #d9bd87}
+.profile-name{color:#741b3d}
+.menu-toggle{background:linear-gradient(180deg,#9a3454,#641631);border:1px solid #d5ad62;border-bottom:4px solid #3b0d20;box-shadow:0 4px 10px #3b0d2038}
+.side-drawer{background:linear-gradient(160deg,#fffdf8,#f8ecdf)}
+.drawer-head{color:#741b3d}
+.drawer-close{background:#f5e6d5;color:#741b3d;border:1px solid #e2cda8;border-bottom:3px solid #d5bd91}
+.drawer-profile{background:linear-gradient(145deg,#fff6e7,#f3e2ca);color:#741b3d;border:1px solid #e2cda8;border-bottom:4px solid #d5bd91;box-shadow:0 4px 10px #4b102812}
+.login-scene{
+ background:
+  radial-gradient(circle at 15% 15%,#a34461 0,#6b1b3a 40%,#260b18 100%);
+}
+.login-scene:before{background:#f0c66d;opacity:.28}
+.login-scene:after{background:#d9a844;opacity:.20}
+.float-number{color:#f7d98f}
+.float-card{border-color:#f0d18a;background:linear-gradient(145deg,#fff8e9,#ead8bd);box-shadow:0 18px 30px #16050d70}
+.float-card:before{border-color:#b88b43}
+.float-card:after{color:#741b3d}
+.login-box{
+ border:1px solid #d9ad55;border-bottom:5px solid #a77a36;
+ background:linear-gradient(155deg,#fffdf8,#f5e7d2);
+ box-shadow:0 24px 70px #16050d80;
+}
+.login-brand{color:#a2762d}
+.login-title{color:#681b38}
+.login-sub{color:#8b737b}
+.login-field label{color:#674653}
+.login-field input{border:1px solid #d8c19a;background:#fffdf8}
+.login-submit{background:linear-gradient(180deg,#9a3454,#641631);border:1px solid #d5ad62;border-bottom:4px solid #3b0d20;box-shadow:0 5px 12px #3b0d2038}
+.register-link{color:#946521;border-color:#d3a95e}
+.login-back{background:#f5e6d5;color:#741b3d;border:1px solid #e2cda8;border-bottom:3px solid #d5bd91}
+footer{color:#e5d1b4}
+@media(max-width:520px){
+ .panel{box-shadow:0 4px 0 #6c263d,0 9px 18px #17071035}
+ .player-card{box-shadow:0 4px 0 #c9a96d,0 7px 12px #4b10281c}
+}
+
 </style>
 </head>
 <body>
