@@ -262,6 +262,7 @@ footer{color:#7d8798}
 </section>
 </main>
 <footer>دبرنا آنلاین · نمونه اولیه برای آزمایش موتور بازی<br>موسیقی: “Vanguard” از Scott Buckley · مجوز Creative Commons Attribution 4.0 · <a href="https://www.scottbuckley.com.au/library/vanguard/" target="_blank" rel="noopener">اطلاعات و مجوز آهنگ</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=id=>document.getElementById(id);
 let game=null, drawTimer=null, musicTimer=null, audioCtx=null, musicOn=true, humanAutoMarkTimers=[];
@@ -551,7 +552,7 @@ registerForm.addEventListener('submit',async e=>{
 
 
 /* Private online rooms */
-let onlineRoomId=null,onlineRoomCode='',onlinePollTimer=null,onlineState=null,onlinePollBusy=false,onlineSeenCalls=new Set();
+let onlineRoomId=null,onlineRoomCode='',onlinePollTimer=null,onlineState=null,onlinePollBusy=false,onlineSeenCalls=new Set(),onlineClient=null,onlineChannel=null,onlineCoordinatorId=null,onlineDrawTimeout=null,onlineAutoTimers=new Map();
 function onlineRpc(name,args={}){
   if(!currentSession?.access_token)throw new Error('ابتدا وارد حساب کاربری شو.');
   return fetch(BAAS_URL+'/rest/v1/rpc/'+name,{
@@ -581,16 +582,72 @@ function onlineRpc(name,args={}){
   });
 }
 function openOnlineLobby(){
-  clearInterval(onlinePollTimer);onlinePollTimer=null;onlineRoomId=null;onlineRoomCode='';onlineState=null;onlineSeenCalls.clear();
+  clearInterval(onlinePollTimer);onlinePollTimer=null;clearTimeout(onlineDrawTimeout);onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();if(onlineClient&&onlineChannel)onlineClient.removeChannel(onlineChannel).catch(()=>{});onlineChannel=null;onlineRoomId=null;onlineRoomCode='';onlineState=null;onlineSeenCalls.clear();
   $('setup').classList.add('hidden');$('game').classList.add('hidden');$('profilePanel').classList.add('hidden');$('onlineGame').classList.add('hidden');
   $('onlineLobby').classList.remove('hidden');$('onlineBackBtn').classList.remove('hidden');$('onlineCreateJoin').classList.remove('hidden');$('onlineRoomActions').classList.add('hidden');
   $('onlineRoomInfo').classList.add('hidden');$('onlinePlayersTitle').classList.add('hidden');$('onlinePlayers').innerHTML='';
   $('onlineLobbyStatus').textContent='برای شروع، میز بساز یا کد میز دوستت را وارد کن.';
 }
-function onlineStartPolling(){
-  clearInterval(onlinePollTimer);
-  onlinePollTimer=setInterval(onlinePoll,1000);
+function onlineConnectRealtime(){
+  clearInterval(onlinePollTimer);onlinePollTimer=null;
+  clearTimeout(onlineDrawTimeout);onlineDrawTimeout=null;
+  onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();
+  if(onlineClient&&onlineChannel){onlineClient.removeChannel(onlineChannel).catch(()=>{});}
+  onlineCoordinatorId=null;
+  if(!window.supabase?.createClient){
+    $('onlineLobbyStatus').textContent='ارتباط زنده بارگذاری نشد؛ صفحه را تازه‌سازی کن و دوباره وارد میز شو.';
+    onlinePollTimer=setInterval(onlinePoll,3000);onlinePoll();return;
+  }
+  onlineClient=window.supabase.createClient(BAAS_URL,BAAS_ANON_KEY);
+  onlineChannel=onlineClient.channel('daberna-room-'+onlineRoomId,{config:{presence:{key:currentUser.id}}})
+    .on('broadcast',{event:'room_changed'},()=>onlinePoll())
+    .on('presence',{event:'sync'},onlineReconcileCoordinator)
+    .subscribe(async status=>{
+      if(status==='SUBSCRIBED'){
+        await onlineChannel.track({username:currentProfile?.username||'بازیکن'});
+        await onlinePoll();
+      }
+    });
   onlinePoll();
+}
+function onlineReconcileCoordinator(){
+  if(!onlineChannel||!onlineState)return;
+  const onlineIds=Object.keys(onlineChannel.presenceState());
+  const hostId=onlineState.room.host_id;
+  const firstOnline=onlineState.members.find(m=>onlineIds.includes(m.user_id));
+  const next=onlineIds.includes(hostId)?hostId:(firstOnline?.user_id||null);
+  if(next!==onlineCoordinatorId){
+    onlineCoordinatorId=next;
+    clearTimeout(onlineDrawTimeout);onlineDrawTimeout=null;
+    onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();
+    onlineScheduleCoordinator();
+  }
+}
+function onlineScheduleCoordinator(){
+  clearTimeout(onlineDrawTimeout);onlineDrawTimeout=null;
+  onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();
+  if(!onlineState||onlineState.room.status!=='playing')return;
+  if(onlineChannel)onlineReconcileCoordinator();
+  else onlineCoordinatorId=onlineState.room.host_id;
+  if(onlineCoordinatorId!==currentUser.id)return;
+  const nextDraw=Date.parse(onlineState.room.next_draw_at||'');
+  if(Number.isFinite(nextDraw)){
+    onlineDrawTimeout=setTimeout(async()=>{
+      try{await onlineRpc('draw_daberna_number',{p_room_id:onlineRoomId});await onlinePoll();}
+      catch(e){$('onlineGameStatus').textContent=e.message||'قرعه‌کشی بعدی انجام نشد.';}
+    },Math.max(0,nextDraw-Date.now())+40);
+  }
+  for(const call of onlineState.calls||[]){
+    const n=Number(call.number);
+    const due=Date.parse(call.called_at)+30000;
+    if(onlineAutoTimers.has(n))continue;
+    const timer=setTimeout(async()=>{
+      onlineAutoTimers.delete(n);
+      try{await onlineRpc('process_daberna_auto_marks',{p_room_id:onlineRoomId});await onlinePoll();}
+      catch(e){console.warn('Auto mark processing failed',e);}
+    },Math.max(0,due-Date.now())+40);
+    onlineAutoTimers.set(n,timer);
+  }
 }
 async function createOnlineRoom(){
   const b=$('createRoomBtn');b.disabled=true;$('onlineLobbyStatus').textContent='در حال ساخت میز...';
@@ -601,7 +658,7 @@ async function createOnlineRoom(){
     $('onlineCreateJoin').classList.add('hidden');$('onlineRoomActions').classList.remove('hidden');
     $('onlineRoomInfo').classList.remove('hidden');$('onlinePlayersTitle').classList.remove('hidden');
     $('onlineLobbyStatus').textContent='میز ساخته شد؛ کد را برای دوستانت بفرست.';
-    onlineStartPolling();
+    onlineConnectRealtime();
   }catch(e){$('onlineLobbyStatus').textContent=e.message||'ساخت میز ناموفق بود.';}
   finally{b.disabled=false;}
 }
@@ -657,12 +714,9 @@ async function onlinePoll(){
   if(!onlineRoomId||onlinePollBusy)return;
   onlinePollBusy=true;
   try{
-    if(onlineState?.room?.status==='playing'){
-      await onlineRpc('process_daberna_auto_marks',{p_room_id:onlineRoomId}).catch(()=>{});
-      await onlineRpc('draw_daberna_number',{p_room_id:onlineRoomId}).catch(()=>{});
-    }
     const state=await onlineRpc('get_daberna_room_state',{p_room_id:onlineRoomId});
     renderOnlineState(state);
+    onlineScheduleCoordinator();
   }catch(e){$('onlineLobbyStatus').textContent=e.message||'ارتباط با میز قطع شد؛ دوباره تلاش می‌کنیم.';}
   finally{onlinePollBusy=false;}
 }
