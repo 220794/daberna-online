@@ -583,7 +583,7 @@ function onlineRpc(name,args={}){
 function openOnlineLobby(){
   clearInterval(onlinePollTimer);onlinePollTimer=null;onlineRoomId=null;onlineRoomCode='';onlineState=null;onlineSeenCalls.clear();
   $('setup').classList.add('hidden');$('game').classList.add('hidden');$('profilePanel').classList.add('hidden');$('onlineGame').classList.add('hidden');
-  $('onlineLobby').classList.remove('hidden');$('onlineCreateJoin').classList.remove('hidden');$('onlineRoomActions').classList.add('hidden');
+  $('onlineLobby').classList.remove('hidden');$('onlineBackBtn').classList.remove('hidden');$('onlineCreateJoin').classList.remove('hidden');$('onlineRoomActions').classList.add('hidden');
   $('onlineRoomInfo').classList.add('hidden');$('onlinePlayersTitle').classList.add('hidden');$('onlinePlayers').innerHTML='';
   $('onlineLobbyStatus').textContent='برای شروع، میز بساز یا کد میز دوستت را وارد کن.';
 }
