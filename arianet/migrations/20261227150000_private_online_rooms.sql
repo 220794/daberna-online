@@ -442,17 +442,47 @@ set search_path = public, realtime, pg_temp
 as $$
 declare
   v_room_id uuid;
+  v_host_id uuid;
+  v_payload jsonb;
 begin
   if tg_table_name = 'daberna_rooms' then
-    if tg_op = 'DELETE' then v_room_id := old.id; else v_room_id := new.id; end if;
-  else
+    if tg_op = 'DELETE' then
+      v_room_id := old.id;
+      v_payload := jsonb_build_object('table','daberna_rooms','op','DELETE','id',old.id);
+    else
+      v_room_id := new.id;
+      v_payload := jsonb_build_object('table','daberna_rooms','op',tg_op,'data',jsonb_build_object(
+        'id',new.id,'code',new.code,'host_id',new.host_id,'status',new.status,
+        'max_players',new.max_players,'next_draw_at',new.next_draw_at,'winner_id',new.winner_id
+      ));
+    end if;
+  elsif tg_table_name = 'daberna_room_members' then
     if tg_op = 'DELETE' then v_room_id := old.room_id; else v_room_id := new.room_id; end if;
+    select host_id into v_host_id from public.daberna_rooms where id=v_room_id;
+    if tg_op = 'DELETE' then
+      v_payload := jsonb_build_object('table','daberna_room_members','op','DELETE','id',old.user_id);
+    else
+      v_payload := jsonb_build_object('table','daberna_room_members','op',tg_op,'data',jsonb_build_object(
+        'user_id',new.user_id,'username',new.username,'marks',to_jsonb(new.marks),
+        'joined_at',new.joined_at,'is_host',new.user_id=v_host_id
+      ));
+    end if;
+  else
+    if tg_op = 'DELETE' then
+      v_room_id := old.room_id;
+      v_payload := jsonb_build_object('table','daberna_room_calls','op','DELETE','id',old.number);
+    else
+      v_room_id := new.room_id;
+      v_payload := jsonb_build_object('table','daberna_room_calls','op',tg_op,'data',jsonb_build_object(
+        'number',new.number,'called_at',new.called_at,'auto_processed_at',new.auto_processed_at
+      ));
+    end if;
   end if;
 
   perform realtime.broadcast(
     'daberna-room-' || v_room_id::text,
     'room_changed',
-    jsonb_build_object('table', tg_table_name),
+    v_payload,
     false
   );
 
