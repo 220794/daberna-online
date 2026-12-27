@@ -44,6 +44,20 @@ body{min-height:100vh;background:radial-gradient(circle at 15% 15%,#34765c 0,#17
 .login-back{background:transparent;color:#6b756d;padding:8px;margin-top:8px}
 @media(max-width:520px){.login-box{padding:23px 18px}.float-number.n1{font-size:58px}.float-number.n2{font-size:46px}.float-card{width:82px;height:116px}}
 
+
+/* Simple player profile */
+.profile-top{display:flex;align-items:center;gap:13px;margin-bottom:16px}
+.profile-avatar{width:58px;height:58px;flex:0 0 58px;border-radius:50%;display:grid;place-items:center;background:#e8f0e9;color:var(--green);font-size:25px;font-weight:900;border:2px solid #d5e4d8}
+.profile-name{font-size:18px;font-weight:900;color:var(--green)}
+.profile-id{font-size:12px;color:var(--muted);margin-top:5px}
+.profile-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+.profile-stat{padding:12px;border-radius:12px;background:#f6f7f3;text-align:center}
+.profile-stat b{display:block;color:var(--green);font-size:19px;margin-bottom:4px}
+.profile-stat span{font-size:11px;color:var(--muted)}
+.profile-meta{font-size:12px;line-height:2;color:var(--muted);margin:8px 0 14px}
+.profile-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.profile-actions button{flex:1;min-width:120px}
+.profile-edit{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -80,6 +94,32 @@ body{min-height:100vh;background:radial-gradient(circle at 15% 15%,#34765c 0,#17
 </section>
 
 <main id="appMain" class="hidden">
+<section class="panel hidden" id="profilePanel">
+  <h2>پروفایل بازیکن</h2>
+  <div class="profile-top">
+    <div class="profile-avatar" id="profileAvatar">د</div>
+    <div>
+      <div class="profile-name" id="profileName">بازیکن</div>
+      <div class="profile-id" id="profileId">کد بازیکن: —</div>
+    </div>
+  </div>
+  <div class="profile-meta" id="profileJoined">تاریخ عضویت: —</div>
+  <div class="profile-stats">
+    <div class="profile-stat"><b id="profileGames">۰</b><span>مسابقه</span></div>
+    <div class="profile-stat"><b id="profileWins">۰</b><span>برد</span></div>
+    <div class="profile-stat"><b id="profileRate">۰٪</b><span>درصد برد</span></div>
+    <div class="profile-stat"><b id="profileWallet">۰</b><span>موجودی کیف پول</span></div>
+  </div>
+  <div class="profile-edit">
+    <label for="profileEditName">نام نمایشی</label>
+    <input id="profileEditName" maxlength="24" placeholder="نام بازیکن">
+    <div class="profile-actions">
+      <button id="saveProfileBtn" type="button">ذخیره نام</button>
+      <button id="closeProfileBtn" type="button">بازگشت به بازی</button>
+    </div>
+    <div class="muted" id="profileMessage">سوابق و آمار بر اساس نتایج ثبت‌شده در سرور نمایش داده می‌شوند.</div>
+  </div>
+</section>
 <section class="panel" id="setup">
 <h2>ورود به مسابقه آزمایشی</h2>
 <div class="row">
@@ -87,7 +127,7 @@ body{min-height:100vh;background:radial-gradient(circle at 15% 15%,#34765c 0,#17
 <div class="field"><label for="cardCount">تعداد کارت شما</label><select id="cardCount"><option value="1">۱ کارت</option><option value="2">۲ کارت</option><option value="3">۳ کارت</option></select></div>
 </div>
 <div class="rule">قرعه‌کشی به‌صورت خودکار هر ۴ ثانیه انجام می‌شود. هر عدد فقط یک‌بار خوانده می‌شود. تکمیل تمام ۱۵ عدد هر یک از کارت‌ها برای برد کافی است.</div>
-<div class="row" style="margin-top:12px"><button id="startBtn">شروع مسابقه</button><button id="testSoundBtn" type="button">🔊 تست صدای اعداد</button></div>
+<div class="row" style="margin-top:12px"><button id="profileBtn" type="button">پروفایل من</button><button id="startBtn">شروع مسابقه</button><button id="testSoundBtn" type="button">🔊 تست صدای اعداد</button></div>
 </section>
 <section class="panel hidden" id="game">
 <div class="game-top"><h2>مسابقه در حال اجرا</h2><span class="muted" id="roundLabel">۱۰ بازیکن</span></div>
@@ -103,7 +143,7 @@ body{min-height:100vh;background:radial-gradient(circle at 15% 15%,#34765c 0,#17
 <footer>دبرنا آنلاین · نمونه اولیه برای آزمایش موتور بازی<br>موسیقی: “Vanguard” از Scott Buckley · مجوز Creative Commons Attribution 4.0 · <a href="https://www.scottbuckley.com.au/library/vanguard/" target="_blank" rel="noopener">اطلاعات و مجوز آهنگ</a></footer>
 <script>
 const $=id=>document.getElementById(id);
-let game=null, drawTimer=null, musicTimer=null, audioCtx=null, musicOn=true;
+let game=null, drawTimer=null, musicTimer=null, audioCtx=null, musicOn=true;\nlet currentSession=null,currentUser=null,currentProfile=null,returnFromProfile='setup';
 const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
 function makeCard(){const grid=Array.from({length:3},()=>Array(9).fill(null));const chosen=Array.from({length:3},()=>[0,1,2,3,4,5,6,7,8].sort(()=>Math.random()-.5).slice(0,5));for(let c=0;c<9;c++){const rows=[0,1,2].filter(r=>chosen[r].includes(c));const min=c===0?1:c*10;const max=c===8?90:c*10+9;const vals=[];while(vals.length<rows.length){const n=min+Math.floor(Math.random()*(max-min+1));if(!vals.includes(n))vals.push(n)}vals.sort((a,b)=>a-b);rows.sort((a,b)=>a-b).forEach((r,i)=>grid[r][c]=vals[i])}return grid}
 function makePlayer(name,isMe=false,count=1){return{name,isMe,cards:Array.from({length:count},makeCard),marks:[],done:false}}
@@ -246,7 +286,61 @@ $('backToLogin').addEventListener('click',showLoginForm);
 
 const BAAS_URL='https://yftgharrysxlgo6l0y6h.baas.arianet.app';
 const BAAS_ANON_KEY='eyJhbGciOiJFUzI1NiIsImtpZCI6ImtfMDY1MGE4YTE4MjIwYjBlNyIsInR5cCI6IkpXVCJ9.eyJleHAiOjIxMTM2ODQwNTMsImlhdCI6MTc5ODMyNDA1MywiaXNzIjoiaHR0cHM6Ly95ZnRnaGFycnlzeGxnbzZsMHk2aC5iYWFzLmFyaWFuZXQuYXBwL2F1dGgvdjEiLCJyZWYiOiJ5ZnRnaGFycnlzeGxnbzZsMHk2aCIsInJvbGUiOiJhbm9uIn0.uShUBGsgKeFGVPoO4H6fMNI75KEo9K6DHhwv6YwIKIigJirWH6yo_k1g1inqS-KicELrwfbbUsRMvxn4FI-2mw';
-function normalizePhone(value){
+
+function renderPlayerProfile(){
+  if(!currentProfile)return false;
+  const p=currentProfile;
+  const name=p.username||'بازیکن';
+  const games=Number(p.games_count||0),wins=Number(p.wins_count||0);
+  $('profileAvatar').textContent=name.trim().charAt(0)||'د';
+  $('profileName').textContent=name;
+  $('profileId').textContent='کد بازیکن: '+(p.player_id?String(p.player_id):'در انتظار شناسه');
+  $('profileJoined').textContent='تاریخ عضویت: '+(p.created_at?new Date(p.created_at).toLocaleDateString('fa-IR'):'—');
+  $('profileGames').textContent=games.toLocaleString('fa-IR');
+  $('profileWins').textContent=wins.toLocaleString('fa-IR');
+  $('profileRate').textContent=(games?Math.round(wins*100/games):0).toLocaleString('fa-IR')+'٪';
+  $('profileWallet').textContent=Number(p.wallet_balance||0).toLocaleString('fa-IR');
+  $('profileEditName').value=name;
+  return true;
+}
+function showPlayerProfile(){
+  returnFromProfile=game?'game':'setup';
+  if(!renderPlayerProfile()){
+    $('profileMessage').textContent='پروفایل این حساب هنوز در پایگاه داده ساخته نشده است. ابتدا باید به‌روزرسانی دیتابیس اجرا شود.';
+  }else{
+    $('profileMessage').textContent='اطلاعات پروفایل از حساب اصلی شما خوانده می‌شود.';
+  }
+  $('setup').classList.add('hidden');
+  $('game').classList.add('hidden');
+  $('profilePanel').classList.remove('hidden');
+}
+$('profileBtn').addEventListener('click',showPlayerProfile);
+$('closeProfileBtn').addEventListener('click',()=>{
+  $('profilePanel').classList.add('hidden');
+  $(returnFromProfile==='game'?'game':'setup').classList.remove('hidden');
+});
+$('saveProfileBtn').addEventListener('click',async()=>{
+  const username=$('profileEditName').value.trim();
+  if(username.length<2||username.length>24){$('profileMessage').textContent='نام باید بین ۲ تا ۲۴ حرف باشد.';return;}
+  if(!currentSession||!currentUser||!currentProfile){$('profileMessage').textContent='اطلاعات حساب در دسترس نیست؛ دوباره وارد شو.';return;}
+  const button=$('saveProfileBtn');button.disabled=true;$('profileMessage').textContent='در حال ذخیره...';
+  try{
+    const response=await fetch(BAAS_URL+'/rest/v1/profiles?id=eq.'+encodeURIComponent(currentUser.id),{
+      method:'PATCH',
+      headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+currentSession.access_token,'Content-Type':'application/json','Prefer':'return=representation'},
+      body:JSON.stringify({username})
+    });
+    const data=await response.json().catch(()=>[]);
+    if(!response.ok)throw new Error(data.message||data.details||'ذخیره نام انجام نشد.');
+    if(Array.isArray(data)&&data[0])currentProfile=data[0];
+    else currentProfile={...currentProfile,username};
+    $('nickname').value=username;
+    renderPlayerProfile();
+    $('profileMessage').textContent='نام نمایشی ذخیره شد.';
+  }catch(error){$('profileMessage').textContent=error.message||'خطا در ذخیره نام.';}
+  finally{button.disabled=false;}
+});
+\nfunction normalizePhone(value){
   const digits=String(value||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
   const compact=digits.replace(/[\s()-]/g,'');
   if(/^09\d{9}$/.test(compact))return '+98'+compact.slice(1);
@@ -273,12 +367,15 @@ function saveSession(session){
 }
 async function openPlayerSession(session){
   saveSession(session);
+  currentSession=session;
   const user=session.user||{};
+  currentUser=user;
   let profile=null;
   try{
-    const response=await fetch(BAAS_URL+'/rest/v1/profiles?select=username,created_at,games_count,wins_count,wallet_balance&id=eq.'+encodeURIComponent(user.id),{headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+session.access_token}});
+    const response=await fetch(BAAS_URL+'/rest/v1/profiles?select=player_id,username,avatar_url,created_at,games_count,wins_count,wallet_balance&id=eq.'+encodeURIComponent(user.id),{headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+session.access_token}});
     if(response.ok){const rows=await response.json();profile=rows[0]||null;}
   }catch(error){console.warn('Profile fetch failed',error);}
+  currentProfile=profile;
   const playerName=profile?.username||user.user_metadata?.display_name||'بازیکن';
   $('nickname').value=playerName;
   $('loginScreen').classList.add('hidden');
