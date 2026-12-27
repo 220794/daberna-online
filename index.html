@@ -704,7 +704,7 @@ async function joinOnlineRoom(){
     $('onlineCreateJoin').classList.add('hidden');$('onlineRoomActions').classList.remove('hidden');
     $('onlineRoomInfo').classList.remove('hidden');$('onlinePlayersTitle').classList.remove('hidden');
     $('onlineLobbyStatus').textContent='به میز پیوستی؛ منتظر شروع میزبان بمان.';
-    onlineStartPolling();
+    onlineConnectRealtime();
   }catch(e){$('onlineLobbyStatus').textContent=e.message||'پیوستن به میز انجام نشد.';}
   finally{b.disabled=false;}
 }
