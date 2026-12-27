@@ -399,6 +399,7 @@ as $$
 declare
   v_room public.daberna_rooms%rowtype;
   v_count integer;
+  v_next_host uuid;
 begin
   if auth.uid() is null then raise exception 'authentication_required'; end if;
   select * into v_room from public.daberna_rooms where id = p_room_id for update;
@@ -410,14 +411,16 @@ begin
 
   select count(*) into v_count from public.daberna_room_members where room_id=p_room_id;
   if v_room.host_id = auth.uid() and v_count > 1 then
-    raise exception 'host_cannot_leave_with_players';
+    select user_id into v_next_host from public.daberna_room_members
+    where room_id=p_room_id and user_id<>auth.uid() order by joined_at limit 1;
+    update public.daberna_rooms set host_id=v_next_host where id=p_room_id;
   end if;
 
   delete from public.daberna_room_members where room_id=p_room_id and user_id=auth.uid();
-  if v_room.host_id = auth.uid() then
+  if v_room.host_id = auth.uid() and v_count = 1 then
     delete from public.daberna_rooms where id=p_room_id;
   end if;
-  return jsonb_build_object('left', true);
+  return jsonb_build_object('left', true, 'new_host_id', v_next_host);
 end;
 $$;
 
