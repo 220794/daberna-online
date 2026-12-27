@@ -74,7 +74,7 @@
       return '<div class="player ' + (isWinner ? 'winner' : '') + '"><strong>' +
         escapeHtml(p.username) + (isMe ? ' (شما)' : '') + (isWinner ? ' 🏆' : '') +
         '</strong><small>' + (room.host_user_id === p.user_id ? 'میزبان' : 'بازیکن') +
-        ' · ' + fa((p.cards || []).length) + ' کارت</small></div>';
+        ' · ' + fa(Number(p.card_count || 0)) + ' کارت</small></div>';
     }).join('');
 
     el('hostStartBtn').classList.toggle('hidden', !isHost || room.status !== 'waiting');
