@@ -276,7 +276,8 @@ async function authRequest(path,body){
 }
 function saveSession(session){
   if(!session||!session.access_token)return;
-  sessionStorage.setItem('daberna_access_token',session.access_token);\n  if(session.user?.id)sessionStorage.setItem('daberna_user_id',session.user.id);
+  sessionStorage.setItem('daberna_access_token',session.access_token);
+  if(session.user?.id)sessionStorage.setItem('daberna_user_id',session.user.id);
   if(session.refresh_token)sessionStorage.setItem('daberna_refresh_token',session.refresh_token);
 }
 async function openPlayerSession(session){
@@ -292,7 +293,8 @@ async function openPlayerSession(session){
   $('loginScreen').classList.add('hidden');
   $('appMain').classList.remove('hidden');
   $('loginMessage').textContent='';
-  $('status').textContent=profile?'ورود موفق؛ خوش آمدی '+playerName:'ورود موفق؛ حساب فعال است اما اطلاعات پروفایل هنوز بارگذاری نشد.';\n  if(window.dabernaResumeRoom)await window.dabernaResumeRoom();
+  $('status').textContent=profile?'ورود موفق؛ خوش آمدی '+playerName:'ورود موفق؛ حساب فعال است اما اطلاعات پروفایل هنوز بارگذاری نشد.';
+  if(window.dabernaResumeRoom)await window.dabernaResumeRoom();
 }
 loginForm.addEventListener('submit',async e=>{
   e.preventDefault();
@@ -323,5 +325,6 @@ registerForm.addEventListener('submit',async e=>{
 });
 
 
-</script>\n<script src="multiplayer.js"></script>
+</script>
+<script src="multiplayer.js"></script>
 </body></html>
