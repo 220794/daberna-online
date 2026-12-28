@@ -168,3 +168,69 @@ begin
   if tg_op = 'DELETE' then return old; else return new; end if;
 end;
 $$;
+
+ 
+-- Manual marking can also complete a card; persist the same canonical winner timestamp.
+create or replace function public.mark_daberna_number(p_room_id uuid, p_number integer)
+returns jsonb
+language plpgsql security definer
+set search_path = public, auth, pg_temp
+as $$
+declare
+  v_call public.daberna_room_calls%rowtype;
+  v_member public.daberna_room_members%rowtype;
+  v_winner uuid;
+begin
+  if auth.uid() is null then raise exception 'authentication_required'; end if;
+  perform 1 from public.daberna_rooms where id=p_room_id and status='playing' for update;
+  if not found then raise exception 'room_not_playing'; end if;
+
+  select * into v_member from public.daberna_room_members
+  where room_id = p_room_id and user_id = auth.uid() for update;
+  if not found then raise exception 'room_membership_required'; end if;
+
+  select * into v_call from public.daberna_room_calls
+  where room_id = p_room_id and number = p_number;
+  if not found then raise exception 'number_not_called'; end if;
+  if v_call.called_at + interval '30 seconds' <= now() then
+    raise exception 'mark_window_expired';
+  end if;
+
+  if not exists (
+    select 1
+    from jsonb_array_elements(v_member.card) as r(row_data)
+    cross join jsonb_array_elements(r.row_data) as c(cell)
+    where c.cell <> 'null'::jsonb and (c.cell #>> '{}')::integer = p_number
+  ) then raise exception 'number_not_on_your_card'; end if;
+
+  update public.daberna_room_members
+  set marks = case when p_number = any(marks) then marks else array_append(marks, p_number) end
+  where room_id = p_room_id and user_id = auth.uid();
+
+  select m.user_id into v_winner
+  from public.daberna_room_members m
+  where m.room_id = p_room_id
+    and not exists (
+      select 1
+      from jsonb_array_elements(m.card) as r(row_data)
+      cross join jsonb_array_elements(r.row_data) as c(cell)
+      where c.cell <> 'null'::jsonb
+        and not ((c.cell #>> '{}')::integer = any(m.marks))
+    )
+  order by m.joined_at
+  limit 1;
+
+  if v_winner is not null then
+    update public.daberna_rooms
+    set status = 'finished',
+        winner_id = v_winner,
+        winner_at = clock_timestamp()
+    where id = p_room_id and status = 'playing';
+  end if;
+
+  return jsonb_build_object('marked', true, 'winner_id', v_winner);
+end;
+$$;
+
+revoke all on function public.mark_daberna_number(uuid,integer) from public, anon;
+grant execute on function public.mark_daberna_number(uuid,integer) to authenticated;
