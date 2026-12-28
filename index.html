@@ -325,6 +325,60 @@ footer{color:#e5d1b4}
 .hall-slot-empty{padding:12px;text-align:center;border:1px dashed #e2d2b7;border-radius:14px;color:#a18b80;background:#fffdf9;font-size:11px}
 #onlineLobby .rule{margin-top:15px}
 @media(max-width:420px){#onlineLobby{margin:12px 10px;padding:16px 12px}.hall-summary span{font-size:11px;min-height:48px}.hall-room{grid-template-columns:40px 1fr auto;padding:12px;column-gap:9px}.hall-room:before{width:38px;height:38px}.hall-room:after{right:24px;top:24px;font-size:18px}.hall-room .hall-room-status{min-width:66px;font-size:9px;padding:6px 5px}.hall-toolbar button{font-size:12px;padding:10px 8px}}
+
+/* Final experience polish — presentation only */
+:root{scroll-behavior:smooth}
+body{background-color:#2b0d1b}
+header{position:relative;overflow:hidden}
+header:after{content:"";position:absolute;inset:auto 8% 0;height:1px;background:linear-gradient(90deg,transparent,#f1d18a,transparent);opacity:.8}
+.app-toolbar{max-width:980px;margin:12px auto 10px;padding:0 14px}
+.lobby-scene{animation:lobbyEnter .55s cubic-bezier(.2,.75,.25,1) both}
+.lobby-highlights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:510px;margin:0 auto 14px}
+.lobby-highlights>div{min-width:0;padding:10px 7px;border:1px solid #d7b87566;border-radius:13px;background:linear-gradient(145deg,#fff8e51c,#e5bd6810);box-shadow:inset 0 1px #fff2}
+.lobby-highlights span{display:block;font-size:10px;color:#e6cda0;margin-bottom:5px}
+.lobby-highlights b{display:block;overflow-wrap:anywhere;font-size:13px;color:#ffe7a4;font-weight:900;font-variant-numeric:tabular-nums}
+.lobby-prompt{display:flex;align-items:center;justify-content:center;gap:8px;margin:-4px auto 18px;color:#e9d5b5;font-size:11px}
+.lobby-prompt span{color:#e8bd68}
+.lobby-action{position:relative;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+.lobby-action:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#fff2 48%,transparent 70%);transform:translateX(-130%);transition:transform .55s ease;pointer-events:none}
+.lobby-action:hover:before{transform:translateX(130%)}
+.lobby-action:hover{transform:translateY(-3px);filter:brightness(1.08);box-shadow:0 9px 0 #4b2630,0 17px 24px #09040899,inset 0 1px 1px #fff5!important}
+.lobby-action:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #f4d58e;outline-offset:3px}
+.panel,.settings-panel,#onlineLobby{animation:panelEnter .28s ease both}
+.player-card{transition:transform .16s ease,box-shadow .16s ease}
+.player-card:active{transform:scale(.995)}
+.ball{animation:ballPop .25s ease both}
+.ball.latest{animation:latestPop .38s cubic-bezier(.2,.8,.2,1) both}
+.board-cell.called{animation:calledPulse .35s ease both}
+.winnerbox:not(.hidden){animation:winnerReveal .55s cubic-bezier(.2,.8,.2,1) both}
+#onlineGameLeaveBtn{background:linear-gradient(180deg,#fff8e9,#f0dfc4);color:#681b38;border-color:#d5bd91;border-bottom-color:#b28a4d}
+#onlineGameStatus,#status{line-height:1.9}
+#onlineLobbyStatus{padding:8px 10px;border-radius:11px;background:#f8ecdf}
+#joinRoomCode{text-align:center;letter-spacing:4px;font-weight:900;font-size:18px}
+#onlineMyCard .cell.selectable{animation:selectableGlow 1.8s ease-in-out infinite}
+button:disabled{cursor:wait;filter:saturate(.55)}
+@keyframes lobbyEnter{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes panelEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ballPop{from{opacity:.3;transform:scale(.72)}to{opacity:1;transform:scale(1)}}
+@keyframes latestPop{0%{transform:scale(.7) rotate(-10deg)}65%{transform:scale(1.16) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes calledPulse{0%{transform:scale(.86)}65%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes winnerReveal{0%{opacity:0;transform:translateY(12px) scale(.96)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes selectableGlow{0%,100%{box-shadow:0 2px 0 #ead4a9}50%{box-shadow:0 0 0 3px #d9b66f66,0 2px 0 #ead4a9}}
+@media(max-width:520px){
+ .app-toolbar{margin:9px auto 8px}
+ .lobby-scene{min-height:calc(100svh - 65px);padding:24px 12px 32px}
+ .lobby-highlights{gap:6px}
+ .lobby-highlights>div{padding:9px 4px}
+ .lobby-highlights span{font-size:9px}
+ .lobby-highlights b{font-size:12px}
+ .lobby-prompt{font-size:10px;margin-bottom:15px}
+ .lobby-buttons{gap:11px}
+ .lobby-action{min-height:120px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style>
 </head>
 <body>
@@ -372,15 +426,21 @@ footer{color:#e5d1b4}
   <div class="lobby-kicker">CAFE RASHEN · ONLINE GAME</div>
   <h1 class="lobby-title">دبرنا</h1>
   <div class="lobby-welcome" id="lobbyWelcome">خوش آمدی؛ آماده‌ای بازی کنیم؟</div>
+  <div class="lobby-highlights" id="lobbyHighlights" aria-label="خلاصه حساب">
+    <div><span>شناسه بازیکن</span><b id="lobbyPlayerId">در حال بارگذاری</b></div>
+    <div><span>تعداد مسابقات</span><b id="lobbyGamesCount">—</b></div>
+    <div><span>بردها</span><b id="lobbyWinsCount">—</b></div>
+  </div>
+  <div class="lobby-prompt"><span>✦</span> یک بازی انتخاب کن و لحظه‌های هیجان‌انگیز بساز <span>✦</span></div>
   <div class="lobby-buttons">
     <button class="lobby-action primary" id="lobbyPracticeBtn" type="button"><span class="lobby-icon">🎲</span><span class="lobby-label">بازی با ربات‌ها</span></button>
     <button class="lobby-action" id="lobbyCreateRoomBtn" type="button"><span class="lobby-icon">♛</span><span class="lobby-label">ساخت میز آنلاین</span></button>
-    <button class="lobby-action" id="lobbyJoinRoomBtn" type="button"><span class="lobby-icon">🔑</span><span class="lobby-label">تالار</span></button>
+    <button class="lobby-action" id="lobbyJoinRoomBtn" type="button"><span class="lobby-icon">🔑</span><span class="lobby-label">تالار آنلاین</span></button>
     <button class="lobby-action" id="lobbyProfileBtn" type="button"><span class="lobby-icon">👤</span><span class="lobby-label">پروفایل من</span></button>
     <button class="lobby-action" id="lobbySoundBtn" type="button"><span class="lobby-icon">♫</span><span class="lobby-label">تست صدای اعداد</span></button>
     <button class="lobby-action" id="lobbySettingsBtn" type="button"><span class="lobby-icon">⚙</span><span class="lobby-label">تنظیمات</span></button>
   </div>
-  <div class="lobby-footnote">دبرنا آنلاین · لحظه‌های خوش کنار دوستان</div>
+  <div class="lobby-footnote">هر میز تا ۲۰ بازیکن · قرعه‌کشی مشترک و منصفانه</div>
 </section>
 <section class="settings-panel hidden" id="settingsPanel">
   <h2>تنظیمات بازی</h2>
@@ -809,6 +869,9 @@ async function openPlayerSession(session){
   $('appMain').classList.remove('hidden');
   $('homeLobby').classList.remove('hidden');$('setup').classList.add('hidden');
   $('lobbyWelcome').textContent='خوش آمدی '+playerName+'؛ آماده‌ای بازی کنیم؟';
+  $('lobbyPlayerId').textContent=profile?.player_id?String(profile.player_id):'در انتظار شناسه';
+  $('lobbyGamesCount').textContent=Number(profile?.games_count||0).toLocaleString('fa-IR');
+  $('lobbyWinsCount').textContent=Number(profile?.wins_count||0).toLocaleString('fa-IR');
   $('loginMessage').textContent='';
   $('status').textContent=profile?'ورود موفق؛ خوش آمدی '+playerName:'ورود موفق؛ حساب فعال است اما اطلاعات پروفایل هنوز بارگذاری نشد.';
 }
