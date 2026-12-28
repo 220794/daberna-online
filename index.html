@@ -299,12 +299,31 @@ footer{color:#e5d1b4}
 .settings-panel label{color:#674653}
 @media(max-width:390px){.lobby-buttons{gap:11px}.lobby-action{min-height:116px;border-radius:20px!important}.lobby-action .lobby-icon{font-size:27px}.lobby-action .lobby-label{font-size:12px}}
 
-/* Public hall */
-.hall-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:linear-gradient(145deg,#fff5dc,#f2dfb9);border:1px solid #d9ad55;border-radius:14px;padding:12px;margin:12px 0;color:#641631;font-weight:900}
-.hall-rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
-.hall-room{display:flex;flex-direction:column;align-items:stretch;gap:7px;text-align:right;background:linear-gradient(155deg,#fffdf8,#f8ecdf);border:1px solid #d8bd89;border-bottom:4px solid #9b6d35;border-radius:14px;padding:13px;color:#4b1028;box-shadow:0 4px 10px #4b102812}
-.hall-room:disabled{opacity:.55;cursor:not-allowed}.hall-room strong{font-size:15px;color:#741b3d}.hall-room small{font-size:11px;color:#80636d;font-weight:600}
-.hall-empty{padding:18px;text-align:center;border:1px dashed #d5bd91;border-radius:14px;color:#80636d;background:#fffaf2;font-size:12px;line-height:2}
+/* Public hall — clear three-table lobby */
+#onlineLobby{max-width:760px;margin:22px auto;padding:22px;background:linear-gradient(155deg,#fffdf8,#f7ead7);border:1px solid #d9b66f;border-radius:24px;box-shadow:0 8px 0 #5b1930,0 20px 45px #16050d55}
+#onlineLobby>h2:first-child{font-size:23px;text-align:center;margin:0 0 7px;color:#681b38}
+#onlineLobby>.muted{text-align:center;max-width:430px;margin:0 auto 18px;line-height:2}
+.hall-summary{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0;padding:0;background:none;border:0}
+.hall-summary span{display:flex;align-items:center;justify-content:center;min-height:54px;padding:10px;border:1px solid #dfc58e;border-radius:14px;background:linear-gradient(145deg,#fff8e9,#f2dfbd);color:#641631;font-size:13px;font-weight:900;text-align:center}
+.hall-toolbar{display:flex;gap:10px;margin:12px 0 16px}
+.hall-toolbar button{flex:1;min-height:48px}
+.hall-toolbar .hall-refresh{flex:0 0 54px;padding:8px;font-size:20px}
+.hall-rooms{display:grid;grid-template-columns:1fr;gap:11px;margin:12px 0 18px}
+.hall-room{position:relative;display:grid;grid-template-columns:48px 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:12px;row-gap:5px;width:100%;min-height:94px;padding:14px;text-align:right;background:linear-gradient(145deg,#fffdf8,#f7ead8);border:1px solid #d9bd87;border-bottom:4px solid #a77a36;border-radius:17px;color:#4b1028;box-shadow:0 5px 13px #4b102815}
+.hall-room:before{content:"";grid-column:1;grid-row:1/3;width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#8b2948,#4b1028);box-shadow:inset 0 1px 2px #fff5,0 3px 0 #310b1c}
+.hall-room:after{content:"♟";position:absolute;right:27px;top:27px;color:#f4d58e;font-size:21px;pointer-events:none}
+.hall-room strong{grid-column:2;grid-row:1;font-size:15px;color:#681b38}
+.hall-room small{grid-column:2;grid-row:2;font-size:11px;color:#80636d;font-weight:600}
+.hall-room .hall-room-status{grid-column:3;grid-row:1/3;min-width:76px;padding:7px 8px;border-radius:10px;background:#e8f1e7;color:#386044;text-align:center;font-size:10px;font-weight:900}
+.hall-room.playing{opacity:.86;border-color:#d6c6c4;border-bottom-color:#967c7d;cursor:not-allowed;background:linear-gradient(145deg,#f8f5f2,#eee8e2)}
+.hall-room.playing:before{background:linear-gradient(145deg,#81717a,#55434d)}
+.hall-room.playing .hall-room-status{background:#eee5e6;color:#744252}
+.hall-room:disabled{cursor:not-allowed}
+.hall-empty{padding:22px 16px;text-align:center;border:1px dashed #c9a96d;border-radius:17px;color:#80636d;background:#fffaf2;font-size:12px;line-height:2}
+.hall-empty b{display:block;color:#741b3d;font-size:14px;margin-bottom:4px}
+.hall-slot-empty{padding:12px;text-align:center;border:1px dashed #e2d2b7;border-radius:14px;color:#a18b80;background:#fffdf9;font-size:11px}
+#onlineLobby .rule{margin-top:15px}
+@media(max-width:420px){#onlineLobby{margin:12px 10px;padding:16px 12px}.hall-summary span{font-size:11px;min-height:48px}.hall-room{grid-template-columns:40px 1fr auto;padding:12px;column-gap:9px}.hall-room:before{width:38px;height:38px}.hall-room:after{right:24px;top:24px;font-size:18px}.hall-room .hall-room-status{min-width:66px;font-size:9px;padding:6px 5px}.hall-toolbar button{font-size:12px;padding:10px 8px}}
 </style>
 </head>
 <body>
@@ -407,12 +426,15 @@ footer{color:#e5d1b4}
 </section>
 
 <section class="panel hidden" id="onlineLobby">
-  <h2>تالار عمومی میزها</h2>
-  <div class="muted">سه میز فعال در کل بازی؛ هر میز حداکثر ۲۰ بازیکن. برای ورود، میز دلخواهت را انتخاب کن.</div>
+  <h2>تالار دبرنا</h2>
+  <div class="muted">سه میز برای همه بازیکنان؛ هر میز را یک نفر می‌سازد و بقیه به همان میز می‌پیوندند. ظرفیت هر میز ۲۰ نفر است.</div>
   <div id="onlineHallSection">
     <div class="hall-summary"><span id="hallActiveCount">میزهای فعال: ۰ از ۳</span><span>ظرفیت هر میز: ۲۰ نفر</span></div>
-    <div class="row" id="onlineCreateJoin" style="margin-top:12px"><button id="createRoomBtn" type="button">＋ ساخت میز جدید</button></div>
-    <div id="publicHallRooms" class="hall-rooms"></div>
+    <div class="hall-toolbar" id="onlineCreateJoin">
+      <button id="createRoomBtn" type="button">＋ ساخت میز جدید</button>
+      <button id="refreshHallBtn" class="hall-refresh" type="button" aria-label="تازه‌سازی تالار" title="تازه‌سازی">↻</button>
+    </div>
+    <div id="publicHallRooms" class="hall-rooms" aria-live="polite"></div>
   </div>
   <div class="rule hidden" id="onlineRoomInfo"></div>
   <div class="row hidden" id="onlineRoomActions">
@@ -913,17 +935,25 @@ function openOnlineLobby(){
 function escapeHallText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function refreshPublicHall(){
   if($('onlineLobby').classList.contains('hidden')||$('onlineHallSection').classList.contains('hidden'))return;
+  const refresh=$('refreshHallBtn');if(refresh)refresh.disabled=true;
   try{
     const data=await onlineRpc('get_daberna_public_hall',{});
-    const rooms=Array.isArray(data.rooms)?data.rooms:[],active=Number(data.active_count||0);
-    $('hallActiveCount').textContent='میزهای فعال: '+fa(active)+' از ۳';
-    $('createRoomBtn').disabled=active>=3;
-    $('createRoomBtn').textContent=active>=3?'ظرفیت ساخت میز تکمیل است':'＋ ساخت میز جدید';
-    $('publicHallRooms').innerHTML=rooms.length?rooms.map((r,i)=>{
-      const count=Number(r.member_count||0),full=count>=Number(r.max_players||20);
-      return '<button type="button" class="hall-room" data-hall-room="'+escapeHallText(r.id)+'" '+(full?'disabled':'')+'><strong>میز '+fa(i+1)+'</strong><small>میزبان: '+escapeHallText(r.host_name||'بازیکن')+'</small><small>بازیکنان: '+fa(count)+' از '+fa(r.max_players||20)+'</small><small>'+(full?'ظرفیت تکمیل است':'برای ورود به میز بزن')+'</small></button>';
-    }).join(''):'<div class="hall-empty">هنوز میزی برای ورود وجود ندارد.<br>اولین میز را بساز و منتظر دوستانت بمان.</div>';
-  }catch(e){$('publicHallRooms').innerHTML='<div class="hall-empty">دریافت فهرست میزها انجام نشد؛ دوباره تلاش می‌کنیم.</div>';}
+    const rooms=Array.isArray(data.rooms)?data.rooms:[],active=Number(data.active_count||0),maxActive=Number(data.max_active_rooms||3);
+    $('hallActiveCount').textContent='میزهای فعال: '+fa(active)+' از '+fa(maxActive);
+    $('createRoomBtn').disabled=active>=maxActive;
+    $('createRoomBtn').textContent=active>=maxActive?'هر ۳ میز در حال استفاده است':'＋ ساخت میز جدید';
+    const cards=rooms.map((r,i)=>{
+      const count=Number(r.member_count||0),capacity=Number(r.max_players||20),playing=r.status==='playing',full=count>=capacity,disabled=playing||full;
+      const state=playing?'در حال بازی':full?'تکمیل ظرفیت':'در انتظار';
+      const action=playing?'این مسابقه شروع شده است':full?'ظرفیت تکمیل است':'برای پیوستن انتخاب کن';
+      return '<button type="button" class="hall-room '+(playing?'playing':'')+'" data-hall-room="'+escapeHallText(r.id)+'" '+(disabled?'disabled':'')+'><strong>میز '+fa(i+1)+' · '+escapeHallText(r.host_name||'بازیکن')+'</strong><small>بازیکنان: '+fa(count)+' از '+fa(capacity)+' · '+action+'</small><span class="hall-room-status">'+state+'</span></button>';
+    });
+    while(cards.length<maxActive)cards.push('<div class="hall-slot-empty">میز '+fa(cards.length+1)+' · هنوز ساخته نشده</div>');
+    $('publicHallRooms').innerHTML=cards.join('');
+  }catch(e){
+    $('publicHallRooms').innerHTML='<div class="hall-empty"><b>اتصال به تالار برقرار نشد</b>فهرست میزها دریافت نشد؛ دکمه تازه‌سازی را بزن.</div>';
+    $('onlineLobbyStatus').textContent=e.message||'دریافت تالار انجام نشد.';
+  }finally{if(refresh&&refresh.isConnected)refresh.disabled=false;}
 }
 async function joinPublicHallRoom(roomId){
   prepareOnlineWinnerAudio();unlockOnlineWinnerAudio();
@@ -1126,6 +1156,7 @@ async function leaveOnlineRoom(){
 $('openOnlineBtn').addEventListener('click',openOnlineLobby);
 $('onlineBackBtn').addEventListener('click',()=>{clearInterval(onlineHallTimer);onlineHallTimer=null;$('onlineLobby').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
 $('createRoomBtn').addEventListener('click',createOnlineRoom);
+$('refreshHallBtn').addEventListener('click',refreshPublicHall);
 $('onlineStartBtn').addEventListener('click',startOnlineRoom);
 $('onlineLeaveBtn').addEventListener('click',leaveOnlineRoom);
 $('onlineReturnGameBtn').addEventListener('click',()=>{$('onlineLobby').classList.add('hidden');$('onlineGame').classList.remove('hidden');});

@@ -45,12 +45,12 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object(
     'id',r.id,'host_name',coalesce(m.username,'بازیکن'),
     'member_count',(select count(*) from public.daberna_room_members x where x.room_id=r.id),
-    'max_players',r.max_players,'created_at',r.created_at
+    'max_players',r.max_players,'status',r.status,'created_at',r.created_at
   ) order by r.created_at),'[]'::jsonb)
   into v_rooms
   from public.daberna_rooms r
   left join public.daberna_room_members m on m.room_id=r.id and m.user_id=r.host_id
-  where r.status='waiting';
+  where r.status in ('waiting','playing');
   return jsonb_build_object('active_count',v_active_count,'max_active_rooms',3,'rooms',v_rooms);
 end;
 $$;
