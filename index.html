@@ -599,13 +599,12 @@ function onlineConnectRealtime(){
     onlinePollTimer=setInterval(onlinePoll,3000);onlinePoll();return;
   }
   onlineClient=window.supabase.createClient(BAAS_URL,BAAS_ANON_KEY);
-  onlineChannel=onlineClient.channel('daberna-room-'+onlineRoomId,{config:{presence:{key:currentUser.id}}})
+  onlineChannel=onlineClient.channel('daberna-room-'+onlineRoomId)
     .on('broadcast',{event:'room_changed'},onlineApplyBroadcast)
-    .on('presence',{event:'sync'},onlineReconcileCoordinator)
     .subscribe(async status=>{
       if(status==='SUBSCRIBED'){
-        clearInterval(onlinePollTimer);onlinePollTimer=null;
-        await onlineChannel.track({username:currentProfile?.username||'بازیکن'});
+        clearInterval(onlinePollTimer);
+        onlinePollTimer=setInterval(onlinePoll,10000);
         await onlinePoll();
       }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
         onlineChannel=null;onlineCoordinatorId=onlineState?.room?.host_id||null;
@@ -653,32 +652,10 @@ function onlineReconcileCoordinator(){
     onlineScheduleCoordinator();
   }
 }
+function onlineReconcileCoordinator(){ /* Server owns the game clock; clients never draw. */ }
 function onlineScheduleCoordinator(){
   clearTimeout(onlineDrawTimeout);onlineDrawTimeout=null;
   onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();
-  if(!onlineState||onlineState.room.status!=='playing')return;
-  if(onlineChannel)onlineReconcileCoordinator();
-  else onlineCoordinatorId=onlineState.room.host_id;
-  if(onlineCoordinatorId!==currentUser.id)return;
-  const nextDraw=Date.parse(onlineState.room.next_draw_at||'');
-  if(Number.isFinite(nextDraw)){
-    onlineDrawTimeout=setTimeout(async()=>{
-      try{await onlineRpc('draw_daberna_number',{p_room_id:onlineRoomId});await onlinePoll();}
-      catch(e){$('onlineGameStatus').textContent=e.message||'قرعه‌کشی بعدی انجام نشد.';}
-    },Math.max(0,nextDraw-Date.now())+40);
-  }
-  for(const call of onlineState.calls||[]){
-    if(call.auto_processed_at)continue;
-    const n=Number(call.number);
-    const due=Date.parse(call.called_at)+30000;
-    if(onlineAutoTimers.has(n))continue;
-    const timer=setTimeout(async()=>{
-      onlineAutoTimers.delete(n);
-      try{await onlineRpc('process_daberna_auto_marks',{p_room_id:onlineRoomId});await onlinePoll();}
-      catch(e){console.warn('Auto mark processing failed',e);}
-    },Math.max(0,due-Date.now())+40);
-    onlineAutoTimers.set(n,timer);
-  }
 }
 async function createOnlineRoom(){
   const b=$('createRoomBtn');b.disabled=true;$('onlineLobbyStatus').textContent='در حال ساخت میز...';
