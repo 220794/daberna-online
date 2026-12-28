@@ -895,7 +895,7 @@ registerForm.addEventListener('submit',async e=>{
 
 
 /* Private online rooms */
-let onlineHallTimer=null,onlineRoomId=null,onlineRoomCode='',onlinePollTimer=null,onlineState=null,onlinePollBusy=false,onlineSeenCalls=new Set(),onlineClient=null,onlineChannel=null,onlineCoordinatorId=null,onlineDrawTimeout=null,onlineAutoTimers=new Map();
+let onlineHallTimer=null,onlineRoomId=null,onlineRoomCode='',onlinePollTimer=null,onlineState=null,onlinePollBusy=false,onlineCreateBusy=false,onlineSeenCalls=new Set(),onlineClient=null,onlineChannel=null,onlineCoordinatorId=null,onlineDrawTimeout=null,onlineAutoTimers=new Map();
 function onlineRpc(name,args={}){
   if(!currentSession?.access_token)throw new Error('ابتدا وارد حساب کاربری شو.');
   return fetch(BAAS_URL+'/rest/v1/rpc/'+name,{
@@ -940,7 +940,7 @@ async function refreshPublicHall(){
     const data=await onlineRpc('get_daberna_public_hall',{});
     const rooms=Array.isArray(data.rooms)?data.rooms:[],active=Number(data.active_count||0),maxActive=Number(data.max_active_rooms||3);
     $('hallActiveCount').textContent='میزهای فعال: '+fa(active)+' از '+fa(maxActive);
-    $('createRoomBtn').disabled=active>=maxActive;
+    $('createRoomBtn').disabled=onlineCreateBusy||active>=maxActive;
     $('createRoomBtn').textContent=active>=maxActive?'هر ۳ میز در حال استفاده است':'＋ ساخت میز جدید';
     const cards=rooms.map((r,i)=>{
       const count=Number(r.member_count||0),capacity=Number(r.max_players||20),playing=r.status==='playing',full=count>=capacity,disabled=playing||full;
@@ -1063,9 +1063,13 @@ function onlineScheduleCoordinator(){
   }
 }
 async function createOnlineRoom(){
+  const b=$('createRoomBtn');
+  if(onlineCreateBusy||!b||b.disabled)return;
+  onlineCreateBusy=true;
+  b.disabled=true;
   prepareOnlineWinnerAudio();
   unlockOnlineWinnerAudio();
-  const b=$('createRoomBtn');b.disabled=true;$('onlineLobbyStatus').textContent='در حال ساخت میز...';
+  $('onlineLobbyStatus').textContent='در حال ساخت میز...';
   try{
     const result=await onlineRpc('create_daberna_room',{p_card:makeCard()});
     onlineRoomId=result.room_id;onlineRoomCode=result.code;
@@ -1075,8 +1079,14 @@ async function createOnlineRoom(){
     $('onlineRoomInfo').classList.remove('hidden');$('onlinePlayersTitle').classList.remove('hidden');
     $('onlineLobbyStatus').textContent='میز ساخته شد؛ کد را برای دوستانت بفرست.';
     onlineConnectRealtime();
-  }catch(e){$('onlineLobbyStatus').textContent=e.message||'ساخت میز ناموفق بود.';}
-  finally{b.disabled=false;}
+  }catch(e){
+    $('onlineLobbyStatus').textContent=e.message||'ساخت میز ناموفق بود.';
+  }finally{
+    onlineCreateBusy=false;
+    if(!$('onlineLobby').classList.contains('hidden')&&!$('onlineHallSection').classList.contains('hidden')){
+      await refreshPublicHall();
+    }
+  }
 }
 function renderOnlineState(state){
   onlineState=state;
