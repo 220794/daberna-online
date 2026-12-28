@@ -224,7 +224,7 @@ footer{color:#7d8798}
   <div class="muted">هر میز حداکثر ۲۰ بازیکن دارد. کد میز را برای دوستانت بفرست.</div>
   <div class="row" id="onlineCreateJoin" style="margin-top:12px">
     <button id="createRoomBtn" type="button">＋ ساخت میز جدید</button>
-    <div class="field"><label for="joinRoomCode">کد میز دوستان</label><input id="joinRoomCode" maxlength="6" inputmode="numeric" pattern="[0-9۰-۹٠-٩]{6}" placeholder="مثلاً ۱۲۳۴۵۶" autocomplete="off"></div>
+    <div class="field"><label for="joinRoomCode">کد میز دوستان</label><input id="joinRoomCode" maxlength="5" inputmode="numeric" pattern="[0-9۰-۹٠-٩]{5}" placeholder="مثلاً ۱۲۳۴۵" autocomplete="off"></div>
     <button id="joinRoomBtn" type="button">پیوستن</button>
   </div>
   <div class="rule hidden" id="onlineRoomInfo"></div>
@@ -697,7 +697,7 @@ async function joinOnlineRoom(){
   const b=$('joinRoomBtn');
   const rawCode=$('joinRoomCode').value.trim();
   const code=rawCode.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-  if(!/^\d{6}$/.test(code)){ $('onlineLobbyStatus').textContent='کد میز باید دقیقاً ۶ رقم باشد.';return; }
+  if(!/^\d{5}$/.test(code)){ $('onlineLobbyStatus').textContent='کد میز باید دقیقاً ۵ رقم باشد.';return; }
   b.disabled=true;$('onlineLobbyStatus').textContent='در حال پیوستن به میز...';
   try{
     const result=await onlineRpc('join_daberna_room',{p_code:code,p_card:makeCard()});
