@@ -468,7 +468,7 @@ footer{color:#e5d1b4}
 <div class="status" id="status" aria-live="polite">مسابقه آماده است.</div>
 <div id="winner" class="winnerbox hidden"></div>
 
-<div class="row" style="margin-top:16px"><button id="gameHomeBtn" type="button">بازگشت به صفحه اصلی</button><button id="restartBtn">مسابقه جدید</button><button id="musicBtn" type="button" aria-pressed="true">♫ موسیقی: روشن</button></div>
+<div class="row" style="margin-top:16px"><button id="restartBtn">مسابقه جدید</button><button id="musicBtn" type="button" aria-pressed="true">♫ موسیقی: روشن</button></div>
 </section>
 </main>
 <footer>دبرنا آنلاین · کافه راشن<br>بازی آنلاین چندنفره با قرعه‌کشی مشترک</footer>
@@ -740,7 +740,7 @@ $('testSoundBtn').addEventListener('click',async()=>{
   }
 });
 $('profileBtn').addEventListener('click',showPlayerProfile);
-$('gameHomeBtn').addEventListener('click',()=>{clearInterval(drawTimer);drawTimer=null;humanAutoMarkTimers.forEach(clearTimeout);humanAutoMarkTimers=[];game=null;$('game').classList.add('hidden');$('setup').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
+
 $('closeProfileBtn').addEventListener('click',()=>{
   $('profilePanel').classList.add('hidden');
   $(returnFromProfile==='game'?'game':returnFromProfile==='home'?'homeLobby':returnFromProfile==='settings'?'settingsPanel':'setup').classList.remove('hidden');
