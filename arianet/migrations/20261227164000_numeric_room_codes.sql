@@ -1,4 +1,4 @@
--- Switch private room invitation codes to six numeric digits.
+-- Switch private room invitation codes to five numeric digits.
 -- Existing rooms retain their current codes; newly created rooms use digits only.
 create or replace function public.create_daberna_room(p_card jsonb)
 returns jsonb
@@ -18,7 +18,7 @@ begin
   if v_name is null then raise exception 'profile_required'; end if;
 
   loop
-    v_code := (floor(random() * 900000)::integer + 100000)::text;
+    v_code := (floor(random() * 90000)::integer + 10000)::text;
     begin
       insert into public.daberna_rooms(code, host_id)
       values (v_code, v_user) returning * into v_room;
