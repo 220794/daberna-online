@@ -449,26 +449,93 @@ const $=id=>document.getElementById(id);
 let game=null, drawTimer=null, musicTimer=null, audioCtx=null, musicOn=true, humanAutoMarkTimers=[];
 let currentSession=null,currentUser=null,currentProfile=null,returnFromProfile='home';
 let onlineWinnerAudio=null;
-const onlineWinnerAudioPlayed=new Set(),onlineWinnerAudioPending=new Set();
+const onlineWinnerAudioPlayed=new Set(),onlineWinnerAudioPending=new Set(),onlineWinnerAudioScheduled=new Set(),onlineWinnerAudioFailed=new Set();
+let onlineWinnerAudioServerOffsetMs=0;
 const ONLINE_WINNER_AUDIO_URL='https://basepic.com/WETnM77i/dbt_20261227_200404.wav';
+const ONLINE_WINNER_AUDIO_SYNC_DELAY_MS=2500;
 function prepareOnlineWinnerAudio(){
   if(onlineWinnerAudio)return;
   onlineWinnerAudio=new Audio(ONLINE_WINNER_AUDIO_URL);
   onlineWinnerAudio.preload='auto';
   onlineWinnerAudio.load();
 }
-function playOnlineWinnerAudio(room,winner){
-  if(!room||!winner)return;
-  const key=String(room.id||room.room_id||room.code)+':'+String(winner.user_id);
-  if(onlineWinnerAudioPlayed.has(key)||onlineWinnerAudioPending.has(key))return;
+function unlockOnlineWinnerAudio(){
   prepareOnlineWinnerAudio();
-  onlineWinnerAudioPending.add(key);
-  try{onlineWinnerAudio.pause();onlineWinnerAudio.currentTime=0;}catch(e){}
+  if(!onlineWinnerAudio||onlineWinnerAudioUnlocking)return;
+  onlineWinnerAudioUnlocking=true;
+  onlineWinnerAudio.muted=true;
   const result=onlineWinnerAudio.play();
   if(result&&typeof result.then==='function'){
-    result.then(()=>{onlineWinnerAudioPlayed.add(key);onlineWinnerAudioPending.delete(key);})
-      .catch(error=>{onlineWinnerAudioPending.delete(key);console.warn('Winner audio playback blocked or failed',error);});
-  }else{onlineWinnerAudioPlayed.add(key);onlineWinnerAudioPending.delete(key);}
+    result.then(()=>{
+      onlineWinnerAudio.pause();
+      try{onlineWinnerAudio.currentTime=0;}catch(e){}
+      onlineWinnerAudio.muted=false;
+      onlineWinnerAudioUnlocking=false;
+    }).catch(()=>{
+      onlineWinnerAudio.muted=false;
+      onlineWinnerAudioUnlocking=false;
+    });
+  }else{
+    onlineWinnerAudio.pause();
+    try{onlineWinnerAudio.currentTime=0;}catch(e){}
+    onlineWinnerAudio.muted=false;
+    onlineWinnerAudioUnlocking=false;
+  }
+}
+let onlineWinnerAudioUnlocking=false;
+function showWinnerAudioFallback(key){
+  const box=$('onlineWinner');
+  if(!box||box.querySelector('[data-winner-audio-retry]'))return;
+  const retry=document.createElement('button');
+  retry.type='button';
+  retry.dataset.winnerAudioRetry='true';
+  retry.textContent='پخش صدای برنده';
+  retry.addEventListener('click',()=>{
+    if(!onlineWinnerAudio)return;
+    onlineWinnerAudio.pause();
+    try{onlineWinnerAudio.currentTime=0;}catch(e){}
+    onlineWinnerAudio.play().then(()=>{
+      onlineWinnerAudioPlayed.add(key);
+      onlineWinnerAudioFailed.delete(key);
+      retry.remove();
+    }).catch(error=>console.warn('Winner audio retry failed',error));
+  });
+  box.appendChild(retry);
+}
+function playOnlineWinnerAudio(room,winner,serverOffsetMs=0){
+  if(!room||!winner)return;
+  const key=String(room.id||room.room_id||room.code)+':'+String(winner.user_id);
+  if(onlineWinnerAudioPlayed.has(key)||onlineWinnerAudioPending.has(key)||onlineWinnerAudioScheduled.has(key)||onlineWinnerAudioFailed.has(key))return;
+  const winnerAt=Date.parse(room.winner_at||'');
+  if(!Number.isFinite(winnerAt)){
+    console.warn('Winner timestamp missing; synchronized audio skipped');
+    return;
+  }
+  prepareOnlineWinnerAudio();
+  onlineWinnerAudioScheduled.add(key);
+  const targetAt=winnerAt+ONLINE_WINNER_AUDIO_SYNC_DELAY_MS;
+  const delay=Math.max(0,targetAt-(Date.now()+serverOffsetMs));
+  setTimeout(()=>{
+    onlineWinnerAudioScheduled.delete(key);
+    if(onlineWinnerAudioPlayed.has(key)||onlineWinnerAudioPending.has(key))return;
+    onlineWinnerAudioPending.add(key);
+    try{onlineWinnerAudio.pause();onlineWinnerAudio.currentTime=0;}catch(e){}
+    const result=onlineWinnerAudio.play();
+    if(result&&typeof result.then==='function'){
+      result.then(()=>{
+        onlineWinnerAudioPlayed.add(key);
+        onlineWinnerAudioPending.delete(key);
+      }).catch(error=>{
+        onlineWinnerAudioPending.delete(key);
+        onlineWinnerAudioFailed.add(key);
+        console.warn('Winner audio playback blocked or failed',error);
+        showWinnerAudioFallback(key);
+      });
+    }else{
+      onlineWinnerAudioPlayed.add(key);
+      onlineWinnerAudioPending.delete(key);
+    }
+  },delay);
 }
 const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
 function makeCard(){const grid=Array.from({length:3},()=>Array(9).fill(null));const chosen=Array.from({length:3},()=>[0,1,2,3,4,5,6,7,8].sort(()=>Math.random()-.5).slice(0,5));for(let c=0;c<9;c++){const rows=[0,1,2].filter(r=>chosen[r].includes(c));const min=c===0?1:c*10;const max=c===8?90:c*10+9;const vals=[];while(vals.length<rows.length){const n=min+Math.floor(Math.random()*(max-min+1));if(!vals.includes(n))vals.push(n)}vals.sort((a,b)=>a-b);rows.sort((a,b)=>a-b).forEach((r,i)=>grid[r][c]=vals[i])}return grid}
@@ -902,6 +969,7 @@ function onlineScheduleCoordinator(){
 }
 async function createOnlineRoom(){
   prepareOnlineWinnerAudio();
+  unlockOnlineWinnerAudio();
   const b=$('createRoomBtn');b.disabled=true;$('onlineLobbyStatus').textContent='در حال ساخت میز...';
   try{
     const result=await onlineRpc('create_daberna_room',{p_card:makeCard()});
@@ -916,6 +984,7 @@ async function createOnlineRoom(){
 }
 async function joinOnlineRoom(){
   prepareOnlineWinnerAudio();
+  unlockOnlineWinnerAudio();
   const b=$('joinRoomBtn');
   const rawCode=$('joinRoomCode').value.trim();
   const code=rawCode.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
@@ -960,7 +1029,7 @@ function renderOnlineGame(state){
   const recent=called.slice(-5).reverse();
   $('onlineCalledBalls').innerHTML=Array.from({length:5},(_,i)=>recent[i]===undefined?'<span class="ball-placeholder"></span>':'<span class="ball '+(i===0?'latest':'')+'">'+fa(recent[i])+'</span>').join('');
   const winner=members.find(m=>m.user_id===room.winner_id);
-  if(room.status==='finished'&&winner)playOnlineWinnerAudio(room,winner);
+  if(room.status==='finished'&&winner)playOnlineWinnerAudio(room,winner,onlineWinnerAudioServerOffsetMs);
   $('onlineWinner').classList.toggle('hidden',!winner);
   if(winner){$('onlineWinner').textContent='';const winnerLabel=document.createElement('b');winnerLabel.textContent='🏆 '+winner.username+' برنده شد!';$('onlineWinner').appendChild(winnerLabel);}
   $('onlineGameStatus').textContent=room.status==='finished'?(winner?'مسابقه تمام شد.':'مسابقه پایان یافت.'):'عدد خوانده‌شده را در کارت خودت علامت بزن؛ بعد از ۳۰ ثانیه فقط همان عدد خودکار ثبت می‌شود.';
@@ -970,7 +1039,13 @@ async function onlinePoll(){
   if(!onlineRoomId||onlinePollBusy)return;
   onlinePollBusy=true;
   try{
+    const requestStartedAt=Date.now();
     const state=await onlineRpc('get_daberna_room_state',{p_room_id:onlineRoomId});
+    const requestFinishedAt=Date.now();
+    const serverNowMs=Date.parse(state.server_now||'');
+    if(Number.isFinite(serverNowMs)){
+      onlineWinnerAudioServerOffsetMs=serverNowMs-((requestStartedAt+requestFinishedAt)/2);
+    }
     renderOnlineState(state);
     onlineScheduleCoordinator();
   }catch(e){$('onlineLobbyStatus').textContent=e.message||'ارتباط با میز قطع شد؛ دوباره تلاش می‌کنیم.';}
@@ -978,6 +1053,7 @@ async function onlinePoll(){
 }
 async function startOnlineRoom(){
   prepareOnlineWinnerAudio();
+  unlockOnlineWinnerAudio();
   const b=$('onlineStartBtn');b.disabled=true;
   try{await onlineRpc('start_daberna_room',{p_room_id:onlineRoomId});await prepareNumberAudio();await onlinePoll();}
   catch(e){$('onlineLobbyStatus').textContent=e.message||'شروع بازی ناموفق بود.';}
