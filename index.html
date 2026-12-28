@@ -906,6 +906,9 @@ function onlineRpc(name,args={}){
     const data=await response.json().catch(()=>({}));
     if(!response.ok){
       const code=String(data.message||data.details||data.hint||data.code||'');
+      if(code.includes('daberna_one_active_room_per_host')||code.includes('room_already_active')){
+        throw new Error('تو از قبل یک میز فعال داری؛ همان میز در تالار نمایش داده می‌شود و نمی‌توانی میز دیگری بسازی.');
+      }
       const map={
         room_not_found:'این میز پیدا نشد یا دیگر در دسترس نیست.',
         room_limit_reached:'در حال حاضر هر سه میز فعال هستند؛ با پایان یکی از میزها دوباره می‌توانی میز بسازی.',
@@ -1080,7 +1083,10 @@ async function createOnlineRoom(){
     $('onlineLobbyStatus').textContent='میز ساخته شد؛ کد را برای دوستانت بفرست.';
     onlineConnectRealtime();
   }catch(e){
-    $('onlineLobbyStatus').textContent=e.message||'ساخت میز ناموفق بود.';
+    const message=String(e.message||'');
+    $('onlineLobbyStatus').textContent=message.includes('از قبل یک میز فعال داری')
+      ?'تو از قبل یک میز فعال داری؛ همان میز در تالار باقی می‌ماند. برای ساخت میز جدید ابتدا میز قبلی باید تمام شود.'
+      :message||'ساخت میز ناموفق بود.';
   }finally{
     onlineCreateBusy=false;
     if(!$('onlineLobby').classList.contains('hidden')&&!$('onlineHallSection').classList.contains('hidden')){
