@@ -599,13 +599,12 @@ function onlineConnectRealtime(){
     onlinePollTimer=setInterval(onlinePoll,3000);onlinePoll();return;
   }
   onlineClient=window.supabase.createClient(BAAS_URL,BAAS_ANON_KEY);
-  onlineChannel=onlineClient.channel('daberna-room-'+onlineRoomId,{config:{presence:{key:currentUser.id}}})
+  onlineChannel=onlineClient.channel('daberna-room-'+onlineRoomId)
     .on('broadcast',{event:'room_changed'},onlineApplyBroadcast)
-    .on('presence',{event:'sync'},onlineReconcileCoordinator)
     .subscribe(async status=>{
       if(status==='SUBSCRIBED'){
-        clearInterval(onlinePollTimer);onlinePollTimer=null;
-        await onlineChannel.track({username:currentProfile?.username||'بازیکن'});
+        clearInterval(onlinePollTimer);
+        onlinePollTimer=setInterval(onlinePoll,10000);
         await onlinePoll();
       }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
         onlineChannel=null;onlineCoordinatorId=onlineState?.room?.host_id||null;
