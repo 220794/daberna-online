@@ -50,7 +50,7 @@ BEGIN
   WHERE room_id = p_room_id AND claimed_until <= v_now - interval '1 day';
 
   INSERT INTO private.daberna_worker_leases(room_id, expected_worker_wake_at, claimed_until)
-  VALUES (p_room_id, p_expected_worker_wake_at, v_now + interval '30 seconds')
+  VALUES (p_room_id, p_expected_worker_wake_at, v_now + interval '9 seconds')
   ON CONFLICT (room_id, expected_worker_wake_at) DO UPDATE
     SET claimed_until = EXCLUDED.claimed_until
     WHERE private.daberna_worker_leases.claimed_until <= v_now
