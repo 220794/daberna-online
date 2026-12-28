@@ -8,3 +8,6 @@ email_enabled = true
 phone_enabled = true
 anonymous_enabled = false
 disable_signup = false
+
+[functions.daberna-worker]
+verify_jwt = false
