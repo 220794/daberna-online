@@ -272,5 +272,5 @@ BEGIN
 END;
 $$;
 
-REVOKE EXECUTE ON FUNCTION public.draw_daberna_number(uuid) FROM authenticated;
-REVOKE EXECUTE ON FUNCTION public.process_daberna_auto_marks(uuid) FROM authenticated;
+REVOKE ALL ON FUNCTION public.draw_daberna_number(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.process_daberna_auto_marks(uuid) FROM PUBLIC, anon, authenticated;
