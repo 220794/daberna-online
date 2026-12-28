@@ -100,7 +100,7 @@ begin
   from public.daberna_room_calls c where c.room_id = p_room_id;
 
   return jsonb_build_object(
-    'server_now', clock_timestamp(),
+    'server_now', now(),
     'room', jsonb_build_object(
       'id', v_room.id, 'code', v_room.code, 'host_id', v_room.host_id,
       'status', v_room.status, 'max_players', v_room.max_players,
