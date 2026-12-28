@@ -471,7 +471,59 @@ footer{color:#e5d1b4}
 </section>
 </main>
 <footer>دبرنا آنلاین · نمونه اولیه برای آزمایش موتور بازی<br>موسیقی: “Vanguard” از Scott Buckley · مجوز Creative Commons Attribution 4.0 · <a href="https://www.scottbuckley.com.au/library/vanguard/" target="_blank" rel="noopener">اطلاعات و مجوز آهنگ</a></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+// Restore a saved authenticated session after a page refresh.
+async function restoreSavedSession(){
+  const accessToken=sessionStorage.getItem('daberna_access_token');
+  const refreshToken=sessionStorage.getItem('daberna_refresh_token');
+  if(!accessToken&&!refreshToken)return;
+  if(refreshToken){
+    try{
+      const session=await authRequest('token?grant_type=refresh_token',{refresh_token:refreshToken});
+      await openPlayerSession(session);
+      return;
+    }catch(refreshError){
+      if(accessToken){
+        try{
+          const response=await fetch(BAAS_URL+'/auth/v1/user',{headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+accessToken}});
+          if(response.ok){
+            const user=await response.json();
+            await openPlayerSession({access_token:accessToken,refresh_token:refreshToken,user});
+            return;
+          }
+          if(![400,401,403].includes(response.status)){
+            $('loginMessage').textContent='بازیابی نشست ممکن نشد؛ اتصال اینترنت را بررسی کن و صفحه را دوباره بارگذاری کن.';
+            return;
+          }
+        }catch(networkError){
+          $('loginMessage').textContent='برای بازیابی ورود، اتصال اینترنت را بررسی کن و دوباره تلاش کن.';
+          return;
+        }
+      }
+      sessionStorage.removeItem('daberna_access_token');
+      sessionStorage.removeItem('daberna_refresh_token');
+      $('loginMessage').textContent='نشست قبلی پایان یافته است؛ دوباره وارد حساب شو.';
+    }
+    return;
+  }
+  try{
+    const response=await fetch(BAAS_URL+'/auth/v1/user',{headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+accessToken}});
+    if(response.ok){
+      const user=await response.json();
+      await openPlayerSession({access_token:accessToken,user});
+    }else if([400,401,403].includes(response.status)){
+      sessionStorage.removeItem('daberna_access_token');
+      $('loginMessage').textContent='نشست قبلی پایان یافته است؛ دوباره وارد حساب شو.';
+    }else{
+      $('loginMessage').textContent='بازیابی نشست ممکن نشد؛ اتصال اینترنت را بررسی کن.';
+    }
+  }catch(error){
+    $('loginMessage').textContent='برای بازیابی ورود، اتصال اینترنت را بررسی کن و دوباره تلاش کن.';
+  }
+}
+restoreSavedSession();
+
+</script>
 <script>
 const $=id=>document.getElementById(id);
 let game=null, drawTimer=null, musicTimer=null, audioCtx=null, musicOn=true, humanAutoMarkTimers=[];
@@ -721,7 +773,7 @@ $('resendOtp').addEventListener('click',async()=>{
   const b=$('resendOtp');b.disabled=true;
   $('loginMessage').textContent='در حال درخواست ارسال دوباره کد...';
   try{
-    await authRequest('resend',{phone:pendingOtpPhone});
+    await authRequest('resend',{type:'signup',phone:pendingOtpPhone});
     $('loginMessage').textContent='درخواست ارسال دوباره ثبت شد. پیامک را بررسی کن.';
   }catch(error){$('loginMessage').textContent=error.message||'ارسال دوباره کد انجام نشد.';}
   finally{setTimeout(()=>{b.disabled=false;},60000);}
@@ -1026,42 +1078,35 @@ function onlineApplyBroadcast(event){
   onlineScheduleCoordinator();
 }
 function onlineReconcileCoordinator(){
-  if(!onlineChannel||!onlineState)return;
-  const onlineIds=Object.keys(onlineChannel.presenceState());
-  const hostId=onlineState.room.host_id;
-  const firstOnline=onlineState.members.find(m=>onlineIds.includes(m.user_id));
-  const next=onlineIds.includes(hostId)?hostId:(firstOnline?.user_id||null);
-  if(next!==onlineCoordinatorId){
-    onlineCoordinatorId=next;
-    clearTimeout(onlineDrawTimeout);onlineDrawTimeout=null;
-    onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();
-    onlineScheduleCoordinator();
-  }
+  // All connected players can safely advance the game through server RPCs.
+  // Database row locks and next_draw_at prevent duplicate draws.
+  onlineScheduleCoordinator();
 }
 function onlineScheduleCoordinator(){
   clearTimeout(onlineDrawTimeout);onlineDrawTimeout=null;
   onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();
-  if(!onlineState||onlineState.room.status!=='playing')return;
-  if(onlineChannel)onlineReconcileCoordinator();
-  else onlineCoordinatorId=onlineState.room.host_id;
-  if(onlineCoordinatorId!==currentUser.id)return;
+  if(!onlineState||onlineState.room.status!=='playing'||!currentUser?.id)return;
+
   const nextDraw=Date.parse(onlineState.room.next_draw_at||'');
   if(Number.isFinite(nextDraw)){
     onlineDrawTimeout=setTimeout(async()=>{
-      try{await onlineRpc('draw_daberna_number',{p_room_id:onlineRoomId});await onlinePoll();}
-      catch(e){$('onlineGameStatus').textContent=e.message||'قرعه‌کشی بعدی انجام نشد.';}
-    },Math.max(0,nextDraw-Date.now())+40);
+      try{await onlineRpc('draw_daberna_number',{p_room_id:onlineRoomId});}
+      catch(e){console.warn('Server draw request failed',e);}
+      await onlinePoll();
+    },Math.max(0,nextDraw-Date.now())+60);
   }
+
   for(const call of onlineState.calls||[]){
     if(call.auto_processed_at)continue;
     const n=Number(call.number);
     const due=Date.parse(call.called_at)+30000;
-    if(onlineAutoTimers.has(n))continue;
+    if(!Number.isFinite(due)||onlineAutoTimers.has(n))continue;
     const timer=setTimeout(async()=>{
       onlineAutoTimers.delete(n);
-      try{await onlineRpc('process_daberna_auto_marks',{p_room_id:onlineRoomId});await onlinePoll();}
+      try{await onlineRpc('process_daberna_auto_marks',{p_room_id:onlineRoomId});}
       catch(e){console.warn('Auto mark processing failed',e);}
-    },Math.max(0,due-Date.now())+40);
+      await onlinePoll();
+    },Math.max(0,due-Date.now())+60);
     onlineAutoTimers.set(n,timer);
   }
 }

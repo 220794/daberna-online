@@ -1,5 +1,17 @@
--- Public hall with a global cap of three active rooms.
+-- Public hall with a global cap of three active rooms, five-digit room codes, and one active room per host.
 -- Transaction-scoped advisory lock serializes all room creation attempts.
+select pg_advisory_xact_lock(74839201, 1);
+with ranked_rooms as (
+  select id, row_number() over (partition by host_id order by created_at desc, id desc) as rn
+  from public.daberna_rooms where status in ('waiting','playing')
+)
+update public.daberna_rooms r set status='finished'
+from ranked_rooms x where r.id=x.id and x.rn>1;
+
+create unique index if not exists daberna_one_active_room_per_host
+  on public.daberna_rooms(host_id)
+  where status in ('waiting','playing');
+
 create or replace function public.create_daberna_room(p_card jsonb)
 returns jsonb language plpgsql security definer
 set search_path = public, auth, pg_temp
@@ -17,10 +29,13 @@ begin
   select username into v_name from public.profiles where id=v_user;
   if v_name is null then raise exception 'profile_required'; end if;
   perform pg_advisory_xact_lock(74839201,1);
+  if exists(select 1 from public.daberna_rooms where host_id=v_user and status in ('waiting','playing')) then
+    raise exception 'room_already_active';
+  end if;
   select count(*) into v_active_count from public.daberna_rooms where status in ('waiting','playing');
   if v_active_count>=3 then raise exception 'room_limit_reached'; end if;
   loop
-    v_code := (floor(random()*900000)::integer+100000)::text;
+    v_code := (floor(random()*90000)::integer+10000)::text;
     begin
       insert into public.daberna_rooms(code,host_id) values(v_code,v_user) returning * into v_room;
       exit;
