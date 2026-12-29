@@ -1276,6 +1276,10 @@ async function refreshOnlineHall(){
     ]);
     onlineHallRooms=Array.isArray(result)?result:(Array.isArray(result?.rooms)?result.rooms:[]);
     onlineMyRoom=mine||null;
+    if(onlineMyRoom?.room_id&&!onlineHallRooms.some(room=>String(room.room_id)===String(onlineMyRoom.room_id))){
+      const hostCount=Number(onlineMyRoom.players_count)||1;
+      onlineHallRooms.unshift({room_id:onlineMyRoom.room_id,code:onlineMyRoom.code,players_count:hostCount,remaining:Math.max(0,20-hostCount),entry_fee:Number(onlineMyRoom.entry_fee)||0});
+    }
     renderOnlineHall();
   }catch(error){
     $('hallRooms').innerHTML='<div class="hall-empty"><b>دریافت میزها ناموفق بود</b>اتصال را بررسی کن و دوباره تلاش کن.</div>';
@@ -1338,15 +1342,15 @@ async function createOnlineRoom(){
       $('roomCreateStatus').textContent='ابتدا میز قبلی را حذف کن تا بتوانی میز جدید بسازی.';
       return;
     }
-    onlineRoomId=result.room_id;onlineRoomCode=result.code;
+    onlineRoomId=null;onlineRoomCode=String(result.code||'');
     onlineMyRoom={room_id:result.room_id,code:result.code,entry_fee:onlineSelectedEntryFee,players_count:1};
-    $('roomCreateScreen').classList.add('hidden');$('hallDirectory').classList.add('hidden');
-    $('onlineBackBtn').classList.add('hidden');
-    $('onlineRoomActions').classList.remove('hidden');
-    $('onlineManageRoomBtn').classList.remove('hidden');
-    $('onlineRoomInfo').classList.remove('hidden');$('onlinePlayersTitle').classList.remove('hidden');
-    $('onlineLobbyStatus').textContent='میز '+result.code+' ساخته شد؛ مستقیم وارد تالار میز شدی.';
-    onlineConnectRealtime();
+    $('roomCreateScreen').classList.add('hidden');$('hallDirectory').classList.remove('hidden');
+    $('onlineBackBtn').classList.remove('hidden');
+    $('onlineRoomActions').classList.add('hidden');$('onlineManageRoomBtn').classList.add('hidden');
+    $('onlineRoomInfo').classList.add('hidden');$('onlinePlayersTitle').classList.add('hidden');
+    $('onlineLobbyStatus').textContent='میز '+result.code+' ساخته شد و به تالار اضافه شد.';
+    await refreshOnlineHall();
+    clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=setInterval(refreshOnlineHall,10000);
   }catch(e){$('roomCreateStatus').textContent=e.message||'ساخت میز ناموفق بود.';}
   finally{if(b)b.disabled=false;}
 }
