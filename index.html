@@ -1736,8 +1736,9 @@ async function adminLoad(tab=adminCurrentTab){
    await adminSearchUsers('');
 
   }else if(tab==='topups'){
+   const selectedTopupStatus=$('adminTopupStatus')?$('adminTopupStatus').value:'pending';
    const [rows,instructions]=await Promise.all([
-    adminRpc('daberna_admin_list_topup_requests',{p_status:$('adminTopupStatus')?.value||'pending',p_limit:100,p_offset:0}),
+    adminRpc('daberna_admin_list_topup_requests',{p_status:selectedTopupStatus||null,p_limit:100,p_offset:0}),
     adminRpc('daberna_get_topup_instructions',{})
    ]);
    const storage=topupStorageClient();
