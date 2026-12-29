@@ -65,6 +65,7 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, auth, pg_temp
 AS $$
 BEGIN
+  PERFORM public.daberna_admin_require();
   INSERT INTO public.daberna_admin_audit(actor_id,action,target_type,target_id,reason,details)
   VALUES (auth.uid(),p_action,p_target_type,p_target_id,nullif(trim(p_reason),''),coalesce(p_details,'{}'::jsonb));
 END;
@@ -229,6 +230,74 @@ BEGIN
 END;
 $$;
 
+
+-- Extend the existing wallet posting primitive so administrative adjustments
+-- still use the same atomic balance + ledger path.
+CREATE OR REPLACE FUNCTION public.wallet_post_transaction(
+  p_user_id uuid, p_amount numeric, p_type text, p_room_id uuid,
+  p_idempotency_key text, p_description text
+) RETURNS numeric
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  v_balance numeric(12,2);
+  v_old_balance numeric(12,2);
+  v_old_amount numeric(12,2);
+  v_old_type text;
+  v_old_room_id uuid;
+  v_old_description text;
+  v_old_user_id uuid;
+BEGIN
+  IF p_user_id IS NULL OR p_amount IS NULL OR p_amount = 0
+     OR p_idempotency_key IS NULL OR length(p_idempotency_key) < 8 THEN
+    RAISE EXCEPTION 'invalid_wallet_transaction';
+  END IF;
+
+  IF p_type NOT IN (
+    'entry_fee','entry_refund','prize','site_revenue',
+    'test_credit','test_debit','admin_credit','admin_debit'
+  ) THEN
+    RAISE EXCEPTION 'invalid_wallet_transaction_type';
+  END IF;
+
+  SELECT balance_after, amount, transaction_type, room_id, description, user_id
+  INTO v_old_balance, v_old_amount, v_old_type, v_old_room_id, v_old_description, v_old_user_id
+  FROM public.wallet_transactions
+  WHERE idempotency_key = p_idempotency_key;
+
+  IF FOUND THEN
+    IF v_old_user_id IS DISTINCT FROM p_user_id
+       OR v_old_amount IS DISTINCT FROM p_amount
+       OR v_old_type IS DISTINCT FROM p_type
+       OR v_old_room_id IS DISTINCT FROM p_room_id
+       OR v_old_description IS DISTINCT FROM p_description THEN
+      RAISE EXCEPTION 'idempotency_key_conflict';
+    END IF;
+    RETURN v_old_balance;
+  END IF;
+
+  SELECT wallet_balance INTO v_balance
+  FROM public.profiles WHERE id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'wallet_profile_not_found'; END IF;
+
+  v_balance := COALESCE(v_balance, 0) + p_amount;
+  IF v_balance < 0 THEN RAISE EXCEPTION 'insufficient_wallet_balance'; END IF;
+
+  UPDATE public.profiles SET wallet_balance = v_balance WHERE id = p_user_id;
+
+  INSERT INTO public.wallet_transactions (
+    user_id, room_id, transaction_type, amount, balance_after,
+    idempotency_key, description
+  ) VALUES (
+    p_user_id, p_room_id, p_type, p_amount, v_balance,
+    p_idempotency_key, p_description
+  );
+
+  RETURN v_balance;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.daberna_admin_wallet_adjust(
   p_player_id bigint, p_amount numeric, p_reason text
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
@@ -285,7 +354,7 @@ BEGIN
   v_uid:=public.daberna_admin_require();
   IF p_max_players NOT BETWEEN 2 AND 20 OR p_max_rooms NOT BETWEEN 1 AND 10
     OR p_entry_fees IS NULL OR cardinality(p_entry_fees)=0
-    OR EXISTS (SELECT 1 FROM unnest(p_entry_fees) x WHERE x NOT IN (50000,100000,500000))
+    OR EXISTS (SELECT 1 FROM unnest(p_entry_fees) AS fee(value) WHERE fee.value NOT IN (50000,100000,500000))
   THEN RAISE EXCEPTION 'invalid_settings'; END IF;
   UPDATE public.daberna_admin_settings SET max_players_per_room=p_max_players,
     max_active_rooms=p_max_rooms,entry_fee_options=p_entry_fees,
@@ -301,51 +370,96 @@ CREATE OR REPLACE FUNCTION public.daberna_admin_room_action(
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, auth, pg_temp
 AS $$
-DECLARE v_uid uuid; v_room public.daberna_rooms%rowtype; m record; v_refunds integer:=0;
+DECLARE
+  v_uid uuid;
+  v_room public.daberna_rooms%rowtype;
+  m record;
+  v_refunds integer:=0;
+  v_refund_key text;
 BEGIN
   v_uid:=public.daberna_admin_require();
+  IF p_action IS NULL OR p_action NOT IN ('stop','delete') THEN
+    RAISE EXCEPTION 'invalid_action';
+  END IF;
+
   SELECT * INTO v_room FROM public.daberna_rooms WHERE id=p_room_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'room_not_found'; END IF;
-  IF p_action NOT IN ('stop','delete') THEN RAISE EXCEPTION 'invalid_action'; END IF;
+
   IF p_action='stop' THEN
-    IF v_room.status='finished' THEN RETURN jsonb_build_object('ok',true,'already_finished',true); END IF;
+    IF v_room.status='finished' THEN
+      RETURN jsonb_build_object('ok',true,'already_finished',true,'refunds',0);
+    END IF;
     IF EXISTS (SELECT 1 FROM public.daberna_room_winners WHERE room_id=p_room_id) THEN
       RAISE EXCEPTION 'room_already_settled';
     END IF;
-    FOR m IN SELECT user_id,entry_id,entry_fee_paid FROM public.daberna_room_members
+
+    FOR m IN
+      SELECT user_id,entry_id,entry_fee_paid
+      FROM public.daberna_room_members
       WHERE room_id=p_room_id ORDER BY user_id FOR UPDATE
     LOOP
-      IF m.entry_fee_paid AND v_room.entry_fee>0 THEN
-        PERFORM public.wallet_post_transaction(m.user_id,v_room.entry_fee,'entry_refund',p_room_id,
+      v_refund_key:='admin_room_refund:'||p_room_id::text||':'||m.entry_id::text;
+      IF m.entry_fee_paid AND v_room.entry_fee>0 AND NOT EXISTS (
+        SELECT 1 FROM public.wallet_transactions t
+        WHERE t.idempotency_key IN (
+          'room_refund:'||p_room_id::text||':'||m.entry_id::text,
           'admin_stop_refund:'||p_room_id::text||':'||m.entry_id::text,
-          'بازپرداخت ورودی به‌دلیل توقف میز '||v_room.code);
+          'admin_delete_refund:'||p_room_id::text||':'||m.entry_id::text,
+          v_refund_key
+        )
+      ) THEN
+        PERFORM public.wallet_post_transaction(
+          m.user_id,v_room.entry_fee,'entry_refund',p_room_id,v_refund_key,
+          'بازگشت ورودی میز '||v_room.code
+        );
         v_refunds:=v_refunds+1;
       END IF;
     END LOOP;
-    UPDATE public.daberna_rooms SET status='finished',worker_wake_at=NULL,next_draw_at=NULL
-      WHERE id=p_room_id;
-    PERFORM public.daberna_admin_audit_write('stop_room','room',p_room_id::text,p_reason,
-      jsonb_build_object('room_code',v_room.code,'refunds',v_refunds));
-    RETURN jsonb_build_object('ok',true,'refunds',v_refunds);
+
+    UPDATE public.daberna_rooms
+    SET status='finished',worker_wake_at=NULL,next_draw_at=NULL
+    WHERE id=p_room_id;
+
+    PERFORM public.daberna_admin_audit_write(
+      'stop_room','room',p_room_id::text,p_reason,
+      jsonb_build_object('room_code',v_room.code,'refunds',v_refunds)
+    );
+    RETURN jsonb_build_object('ok',true,'refunds',v_refunds,'status','finished');
   END IF;
-  IF v_room.status<>'waiting' THEN RAISE EXCEPTION 'only_waiting_room_can_be_deleted'; END IF;
-  FOR m IN SELECT user_id,entry_id,entry_fee_paid FROM public.daberna_room_members
+
+  IF v_room.status<>'waiting' THEN
+    RAISE EXCEPTION 'only_waiting_room_can_be_deleted';
+  END IF;
+
+  FOR m IN
+    SELECT user_id,entry_id,entry_fee_paid
+    FROM public.daberna_room_members
     WHERE room_id=p_room_id ORDER BY user_id FOR UPDATE
   LOOP
+    v_refund_key:='admin_room_refund:'||p_room_id::text||':'||m.entry_id::text;
     IF m.entry_fee_paid AND v_room.entry_fee>0 AND NOT EXISTS (
       SELECT 1 FROM public.wallet_transactions t
-      WHERE t.idempotency_key='admin_stop_refund:'||p_room_id::text||':'||m.entry_id::text
-    ) THEN
-      PERFORM public.wallet_post_transaction(m.user_id,v_room.entry_fee,'entry_refund',p_room_id,
+      WHERE t.idempotency_key IN (
+        'room_refund:'||p_room_id::text||':'||m.entry_id::text,
+        'admin_stop_refund:'||p_room_id::text||':'||m.entry_id::text,
         'admin_delete_refund:'||p_room_id::text||':'||m.entry_id::text,
-        'بازپرداخت ورودی به‌دلیل حذف میز '||v_room.code);
+        v_refund_key
+      )
+    ) THEN
+      PERFORM public.wallet_post_transaction(
+        m.user_id,v_room.entry_fee,'entry_refund',p_room_id,v_refund_key,
+        'بازگشت ورودی میز '||v_room.code
+      );
       v_refunds:=v_refunds+1;
     END IF;
   END LOOP;
+
   DELETE FROM public.daberna_rooms WHERE id=p_room_id;
-  PERFORM public.daberna_admin_audit_write('delete_room','room',p_room_id::text,p_reason,
-    jsonb_build_object('room_code',v_room.code,'refunds',v_refunds));
-  RETURN jsonb_build_object('ok',true,'refunds',v_refunds);
+  PERFORM public.daberna_admin_audit_write(
+    'delete_room','room',p_room_id::text,p_reason,
+    jsonb_build_object('room_code',v_room.code,'refunds',v_refunds)
+  );
+  RETURN jsonb_build_object('ok',true,'refunds',v_refunds,'deleted',true);
 END;
 $$;
 
