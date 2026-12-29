@@ -49,8 +49,9 @@ GRANT SELECT ON public.daberna_room_winners TO authenticated;
 -- The wallet column is read through get_my_wallet() by the new client; final SELECT privacy
 -- hardening must be promoted together with the production frontend to avoid breaking old clients.
 DROP POLICY IF EXISTS "Authenticated users can view player profiles" ON public.profiles;
-CREATE POLICY "Authenticated users can view player profiles"
-  ON public.profiles FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "Users can view their own profile" ON public.profiles;
+CREATE POLICY "Users can view their own profile"
+  ON public.profiles FOR SELECT TO authenticated USING (auth.uid() = id);
 DROP POLICY IF EXISTS "Players can update their own profile" ON public.profiles;
 CREATE POLICY "Players can update their own profile"
   ON public.profiles FOR UPDATE TO authenticated
@@ -148,11 +149,11 @@ GRANT EXECUTE ON FUNCTION public.get_my_wallet() TO authenticated;
 -- rather than blocking users or issuing refunds for fees that were never collected.
 UPDATE public.daberna_rooms
 SET entry_fee = 0
-WHERE status = 'waiting' AND entry_fee > 0;
+WHERE status IN ('waiting','playing') AND entry_fee > 0;
 UPDATE public.daberna_room_members m
 SET entry_fee_paid = true
 FROM public.daberna_rooms r
-WHERE r.id = m.room_id AND r.status = 'waiting' AND r.entry_fee = 0;
+WHERE r.id = m.room_id AND r.status IN ('waiting','playing') AND r.entry_fee = 0;
 
 CREATE OR REPLACE FUNCTION public.create_daberna_room(p_card jsonb, p_entry_fee bigint)
 RETURNS jsonb
@@ -173,6 +174,7 @@ BEGIN
   IF p_entry_fee NOT IN (50000, 100000, 500000) THEN RAISE EXCEPTION 'invalid_entry_fee'; END IF;
   SELECT username INTO v_name FROM public.profiles WHERE id = v_user;
   IF v_name IS NULL THEN RAISE EXCEPTION 'profile_required'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_user::text, 0));
 
   SELECT * INTO v_room FROM public.daberna_rooms
   WHERE host_id = v_user AND status IN ('waiting','playing')
@@ -240,8 +242,10 @@ BEGIN
   SELECT count(*) INTO v_count FROM public.daberna_room_members WHERE room_id=v_room.id;
   IF v_count >= v_room.max_players THEN RAISE EXCEPTION 'room_full'; END IF;
 
-  PERFORM public.wallet_post_transaction(v_user,-v_room.entry_fee,'entry_fee',v_room.id,
-    'room_entry:'||v_room.id::text||':'||v_entry_id::text,'ورودی میز '||v_room.code);
+  IF v_room.entry_fee > 0 THEN
+    PERFORM public.wallet_post_transaction(v_user,-v_room.entry_fee,'entry_fee',v_room.id,
+      'room_entry:'||v_room.id::text||':'||v_entry_id::text,'ورودی میز '||v_room.code);
+  END IF;
   INSERT INTO public.daberna_room_members(room_id,user_id,username,card,entry_fee_paid,entry_id)
   VALUES (v_room.id,v_user,v_name,p_card,true,v_entry_id);
   RETURN jsonb_build_object('room_id',v_room.id,'code',v_room.code,'already_joined',false);
@@ -479,6 +483,7 @@ DECLARE
   v_winner_id uuid;
   v_user_id uuid;
   v_admin_id uuid;
+  v_member record;
   v_total numeric(12,2);
   v_site_fee numeric(12,2);
   v_prize_pool numeric(12,2);
@@ -598,9 +603,38 @@ BEGIN
     WHERE NOT EXISTS (SELECT 1 FROM public.daberna_room_calls c WHERE c.room_id=p_room_id AND c.number=n)
     ORDER BY random() LIMIT 1;
     IF v_number IS NULL THEN
+      -- All 90 numbers have been drawn. Keep the room alive until every
+      -- outstanding 30-second marking window has been processed.
+      SELECT min(c.called_at+interval '30 seconds') INTO v_next_auto_at
+      FROM public.daberna_room_calls c
+      WHERE c.room_id=p_room_id AND c.auto_processed_at IS NULL;
+
+      IF v_next_auto_at IS NOT NULL THEN
+        v_room.next_draw_at:=v_now+interval '1 day';
+        UPDATE public.daberna_rooms
+        SET next_draw_at=v_room.next_draw_at,worker_wake_at=v_next_auto_at
+        WHERE id=p_room_id AND status='playing';
+        RETURN jsonb_build_object('processed',true,'status','waiting_for_final_marks',
+          'next_auto_at',v_next_auto_at,'auto_marked_calls',v_processed);
+      END IF;
+
+      -- With valid cards, all players should have completed by number 90.
+      -- If data is inconsistent and no winner exists, refund every paid entry.
+      FOR v_member IN
+        SELECT user_id,entry_fee_paid,entry_id
+        FROM public.daberna_room_members
+        WHERE room_id=p_room_id ORDER BY user_id
+      LOOP
+        IF v_member.entry_fee_paid AND v_room.entry_fee>0 THEN
+          PERFORM public.wallet_post_transaction(v_member.user_id,v_room.entry_fee,'entry_refund',p_room_id,
+            'room_refund:'||p_room_id::text||':'||v_member.entry_id::text,
+            'بازپرداخت ورودی؛ مسابقه بدون برنده '||v_room.code);
+        END IF;
+      END LOOP;
       UPDATE public.daberna_rooms SET status='finished',worker_wake_at=NULL
       WHERE id=p_room_id AND status='playing';
-      RETURN jsonb_build_object('processed',true,'status','finished','auto_marked_calls',v_processed);
+      RETURN jsonb_build_object('processed',true,'status','finished_no_winner_refunded',
+        'auto_marked_calls',v_processed);
     END IF;
     INSERT INTO public.daberna_room_calls(room_id,number,called_at) VALUES(p_room_id,v_number,v_now);
     v_drawn:=v_number;
