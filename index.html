@@ -588,9 +588,18 @@ footer{padding-top:18px;color:#e7d5b5}
 .hall-rooms{display:grid;grid-template-columns:1fr;gap:12px;margin:0 0 18px}.hall-my-room{margin:0 0 16px;padding:14px;border:1px solid #b98c45;border-radius:17px;background:linear-gradient(145deg,#fff8e9,#f0dfbd);box-shadow:inset 0 0 0 2px #fff9,0 5px 14px #4b102815}.hall-delete-button{width:100%;margin-top:10px;min-height:42px;background:linear-gradient(135deg,#7e253d,#51152d);border-color:#51152d;color:#fff}.hall-room{padding:14px;border:1px solid #d9bd87;border-bottom:4px solid #a77a36;border-radius:17px;background:linear-gradient(145deg,#fffdf8,#f7ead8);box-shadow:0 5px 13px #4b102815}.hall-room-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.hall-room-code{font-size:17px;font-weight:900;color:#681b38;letter-spacing:1px}.hall-room-status{padding:6px 9px;border-radius:9px;background:#e8f1e7;color:#386044;font-size:10px;font-weight:900}.hall-room-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.hall-room-details>div{padding:9px 5px;border:1px solid #ead9bd;border-radius:11px;background:#fffaf2;text-align:center;min-width:0}.hall-room-details b{display:block;color:#681b38;font-size:14px;white-space:nowrap;line-height:1.35}.hall-room-details small{display:block;color:#80636d;font-size:10px;margin-top:3px;white-space:normal;line-height:1.45}.hall-join-button{width:100%;margin-top:11px;min-height:43px}.hall-empty{padding:22px 16px;text-align:center;border:1px dashed #c9a96d;border-radius:17px;color:#80636d;background:#fffaf2;font-size:12px;line-height:2}.hall-empty b{display:block;color:#741b3d;font-size:14px;margin-bottom:4px}.hall-create{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:14px;border-top:1px solid #e5d4b4;color:#80636d;font-size:12px}.hall-create button{white-space:nowrap}.room-create-screen{padding:18px;border:1px solid #d8bd8c;border-radius:20px;background:linear-gradient(155deg,#fffaf0,#f1e2c8);box-shadow:0 8px 24px #4b102815}.fee-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.fee-option{min-width:0;padding:16px 7px;border:1px solid #d8bd8c;border-radius:15px;background:#fffaf2;color:#681b38;display:flex;flex-direction:column;align-items:center;gap:6px}.fee-option strong{font-size:19px;font-weight:950}.fee-option small{font-size:10px;color:#80636d}.fee-option.selected{border:2px solid #9a6d2d;background:linear-gradient(145deg,#fff1ce,#f3dba9);box-shadow:0 0 0 3px #c79d4a25}.room-create-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}.room-create-actions button{width:100%;min-height:45px}.room-create-existing{margin:12px 0}.room-create-existing .hall-room-details{margin-top:10px}@media(max-width:390px){.room-create-screen{padding:13px}.fee-options{gap:6px}.fee-option{padding:13px 4px}.fee-option strong{font-size:16px}.room-create-actions{grid-template-columns:1fr}}
 @media(max-width:420px){#onlineLobby{margin:12px 8px;padding:15px 11px}.hall-room{padding:11px}.hall-room-details{gap:4px}.hall-room-details>div{padding:8px 3px}.hall-room-details b{font-size:12px}.hall-room-details small{font-size:9px}.hall-create{align-items:stretch;flex-direction:column}.hall-create button{width:100%}.hall-search-row button{min-width:82px}}
 </style>
+<style>
+.wallet-history{margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfaf6}
+.wallet-history h3{margin:0 0 10px;color:var(--green);font-size:14px}
+.wallet-transactions{display:grid;gap:8px;margin-bottom:10px;max-height:300px;overflow-y:auto;overscroll-behavior:contain;padding-inline-end:4px;scrollbar-width:thin}
+.wallet-transaction{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;background:#fff;border:1px solid var(--line);border-radius:10px;font-size:12px}
+.wallet-transaction small{display:block;color:var(--muted);margin-top:4px}
+.wallet-transaction strong{white-space:nowrap;font-size:12px}
+.wallet-transaction .positive{color:#18734d}.wallet-transaction .negative{color:#a34825}
+</style>
 </head>
 <body>
-<header><div class="brand">CAFE RASHEN</div><div class="logo daberna-title"><span class="daberna-card-mark" aria-hidden="true"><span>د</span><small>۹</small></span><span>دبرنا</span></div><div class="subtitle">میز خصوصی آنلاین · حداکثر ۲۰ بازیکن</div></header>
+<header><div class="brand">CAFE RASHEN</div><div class="logo daberna-title"><span class="daberna-card-mark" aria-hidden="true"><span>د</span><small>۹</small></span><span>دبرنا</span></div><div class="subtitle">میز خصوصی آنلاین · حداکثر ۴۰ بازیکن</div></header>
 
 <section class="login-scene" id="loginScreen" aria-label="ورود به دبرنا">
   <span class="float-number n1">۷۲</span><span class="float-number n2">۱۸</span><span class="float-number n3">۴۵</span>
@@ -648,7 +657,7 @@ footer{padding-top:18px;color:#e7d5b5}
     <button class="lobby-action" id="lobbySoundBtn" type="button"><span class="lobby-icon">♫</span><span class="lobby-label">تست صدای اعداد</span></button>
     <button class="lobby-action" id="lobbySettingsBtn" type="button"><span class="lobby-icon">⚙</span><span class="lobby-label">تنظیمات</span></button>
   </div>
-  <div class="lobby-footnote">هر میز تا ۲۰ بازیکن · قرعه‌کشی مشترک و منصفانه</div>
+  <div class="lobby-footnote">هر میز تا ۴۰ بازیکن · ۳ کارت برای هر نفر · قرعه‌کشی مشترک و منصفانه</div>
 </section>
 <section class="settings-panel hidden" id="settingsPanel">
   <h2>تنظیمات بازی</h2>
@@ -672,6 +681,7 @@ footer{padding-top:18px;color:#e7d5b5}
     <div class="profile-stat"><b id="profileRate">۰٪</b><span>درصد برد</span></div>
     <div class="profile-stat"><b id="profileWallet">۰</b><span>موجودی کیف پول</span></div>
   </div>
+  <div class="wallet-history"><h3>تراکنش‌های اخیر کیف پول</h3><div id="walletTransactions" class="wallet-transactions"><div class="muted">در حال دریافت سوابق…</div></div></div>
   <div class="profile-edit">
     <label for="profileEditName">نام نمایشی</label>
     <input id="profileEditName" maxlength="24" placeholder="نام بازیکن">
@@ -690,7 +700,7 @@ footer{padding-top:18px;color:#e7d5b5}
 </div>
 <div class="rule">قرعه‌کشی به‌صورت خودکار هر ۷ ثانیه انجام می‌شود. هر عدد فقط یک‌بار خوانده می‌شود. تکمیل تمام ۱۵ عدد هر یک از کارت‌ها برای برد کافی است.</div>
 <div class="row" style="margin-top:12px"><button id="profileBtn" type="button">پروفایل من</button><button id="startBtn">بازی آزمایشی با ربات‌ها</button><button id="testSoundBtn" type="button">🔊 تست صدای اعداد</button><button id="setupHomeBtn" type="button">بازگشت به صفحه اصلی</button></div><div class="status" id="soundStatus" aria-live="polite"></div>
-<div class="rule">برای بازی با دوستانت، یک میز خصوصی بساز یا با کد میز وارد شو. ظرفیت هر میز ۲۰ نفر است.</div>
+<div class="rule">برای بازی با دوستانت، یک میز خصوصی بساز یا با کد میز وارد شو. ظرفیت هر میز ۴۰ نفر است.</div>
 <div class="row"><button id="openOnlineBtn" type="button">🌐 ساخت میز / پیوستن به میز آنلاین</button></div>
 </section>
 
@@ -707,16 +717,16 @@ footer{padding-top:18px;color:#e7d5b5}
     <div class="hall-create"><span>دوست داری میز خودت را بسازی؟</span><button id="createRoomBtn" type="button">＋ ساخت میز جدید</button></div>
   </div>
   <div id="roomCreateScreen" class="room-create-screen hidden">
-    <div class="hall-heading"><span class="hall-eyebrow">CAFE RASHEN · CREATE YOUR TABLE</span><h2>ساخت میز آنلاین</h2><p class="muted">مبلغ ورودی هر کارت را انتخاب کن؛ بعد از ساخت، کد میز صادر می‌شود و مستقیم وارد تالار میزت می‌شوی.</p></div>
+    <div class="hall-heading"><span class="hall-eyebrow">CAFE RASHEN · CREATE YOUR TABLE</span><h2>ساخت میز آنلاین</h2><p class="muted">مبلغ ورودی هر بازیکن برای ۳ کارت را انتخاب کن؛ بعد از ساخت، کد میز صادر می‌شود و مستقیم وارد تالار میزت می‌شوی.</p></div>
     <div id="roomCreateExistingCard" class="room-create-existing hall-my-room hidden"></div>
     <div id="roomFeeChooser">
-      <div style="font-weight:900;color:#681b38;text-align:center">مبلغ ورودی هر کارت</div>
+      <div style="font-weight:900;color:#681b38;text-align:center">مبلغ ورودی هر بازیکن (۳ کارت)</div>
       <div class="fee-options" id="roomEntryFeeOptions">
-        <button type="button" class="fee-option selected" data-entry-fee="50000" aria-pressed="true"><strong>۵۰٬۰۰۰</strong><small>تومان · هر کارت</small></button>
-        <button type="button" class="fee-option" data-entry-fee="100000" aria-pressed="false"><strong>۱۰۰٬۰۰۰</strong><small>تومان · هر کارت</small></button>
-        <button type="button" class="fee-option" data-entry-fee="500000" aria-pressed="false"><strong>۵۰۰٬۰۰۰</strong><small>تومان · هر کارت</small></button>
+        <button type="button" class="fee-option selected" data-entry-fee="50000" aria-pressed="true"><strong>۵۰٬۰۰۰</strong><small>تومان · هر بازیکن · ۳ کارت</small></button>
+        <button type="button" class="fee-option" data-entry-fee="100000" aria-pressed="false"><strong>۱۰۰٬۰۰۰</strong><small>تومان · هر بازیکن · ۳ کارت</small></button>
+        <button type="button" class="fee-option" data-entry-fee="500000" aria-pressed="false"><strong>۵۰۰٬۰۰۰</strong><small>تومان · هر بازیکن · ۳ کارت</small></button>
       </div>
-      <div class="muted" style="text-align:center">هزینه انتخابی برای هر کارت ثبت می‌شود. پرداخت آنلاین هنوز فعال نیست.</div>
+      <div class="muted" style="text-align:center">هزینه انتخابی برای هر بازیکن است و هر بازیکن ۳ کارت دریافت می‌کند. پرداخت آنلاین هنوز فعال نیست.</div>
       <div class="room-create-actions">
         <button id="confirmCreateRoomBtn" type="button">ساخت میز و ورود به تالار</button>
         <button id="cancelRoomCreateBtn" type="button">بازگشت به تالار</button>
@@ -739,7 +749,7 @@ footer{padding-top:18px;color:#e7d5b5}
 
 
 <section class="panel hidden" id="onlineGame">
-  <div class="game-top"><h2>مسابقه آنلاین</h2><span class="muted" id="onlineRoundLabel">۰ / ۲۰ بازیکن</span></div>
+  <div class="game-top"><h2>مسابقه آنلاین</h2><span class="muted" id="onlineRoundLabel">۰ / ۴۰ بازیکن</span></div>
   <div class="rule" id="onlineGameRoomCode"></div>
   <div class="draw-layout"><div class="number-board-wrap"><div class="number-board-title">جدول اعداد ۱ تا ۹۰</div><div class="number-board" id="onlineNumberBoard"></div></div></div>
   <h2>کارت شما</h2>
@@ -766,7 +776,7 @@ footer{padding-top:18px;color:#e7d5b5}
 <script>
 const $=id=>document.getElementById(id);
 let game=null, drawTimer=null, musicTimer=null, audioCtx=null, musicOn=true, humanAutoMarkTimers=[];
-let currentSession=null,currentUser=null,currentProfile=null,returnFromProfile='setup';
+let currentSession=null,currentUser=null,currentProfile=null,returnFromProfile='setup',currentWalletBalance=null,currentWalletTransactions=[];
 let winnerAnnouncementAudio=null;
 const winnerAnnouncementPlayed=new Set();
 const WINNER_ANNOUNCEMENT_AUDIO_URL='https://basepic.com/WETnM77i/dbt_20261227_200404.wav';
@@ -813,6 +823,7 @@ function playOnlineWinnerAudio(room,winner){
 }
 const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
 function makeCard(){const grid=Array.from({length:3},()=>Array(9).fill(null));const chosen=Array.from({length:3},()=>[0,1,2,3,4,5,6,7,8].sort(()=>Math.random()-.5).slice(0,5));for(let c=0;c<9;c++){const rows=[0,1,2].filter(r=>chosen[r].includes(c));const min=c===0?1:c*10;const max=c===8?90:c*10+9;const vals=[];while(vals.length<rows.length){const n=min+Math.floor(Math.random()*(max-min+1));if(!vals.includes(n))vals.push(n)}vals.sort((a,b)=>a-b);rows.sort((a,b)=>a-b).forEach((r,i)=>grid[r][c]=vals[i])}return grid}
+function makeCards(){return Array.from({length:3},()=>makeCard()).flat()}
 function makePlayer(name,isMe=false,count=1){return{name,isMe,cards:Array.from({length:count},makeCard),marks:[],done:false}}
 function numberWords(n){
 const u=['','یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه','ده','یازده','دوازده','سیزده','چهارده','پانزده','شانزده','هفده','هجده','نوزده'];
@@ -964,9 +975,30 @@ function renderPlayerProfile(){
   $('profileGames').textContent=games.toLocaleString('fa-IR');
   $('profileWins').textContent=wins.toLocaleString('fa-IR');
   $('profileRate').textContent=(games?Math.round(wins*100/games):0).toLocaleString('fa-IR')+'٪';
-  $('profileWallet').textContent=Number(p.wallet_balance||0).toLocaleString('fa-IR');
+  $('profileWallet').textContent=currentWalletBalance===null?'—':Number(currentWalletBalance).toLocaleString('fa-IR');
+  renderWalletTransactions();
   $('profileEditName').value=name;
   return true;
+}
+function walletEscape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderWalletTransactions(){
+  const target=$('walletTransactions');if(!target)return;
+  if(!currentWalletTransactions.length){target.innerHTML='<div class="muted">هنوز تراکنشی ثبت نشده است.</div>';return;}
+  target.innerHTML=currentWalletTransactions.map(tx=>{
+    const amount=Number(tx.amount||0),sign=amount>0?'+':'';
+    const date=tx.created_at?new Date(tx.created_at).toLocaleString('fa-IR'):'—';
+    return '<div class="wallet-transaction"><div><b>'+walletEscape(tx.description||'تراکنش کیف پول')+'</b><small>'+walletEscape(date)+'</small></div><strong class="'+(amount<0?'negative':'positive')+'">'+sign+amount.toLocaleString('fa-IR')+' تومان</strong></div>';
+  }).join('');
+}
+async function refreshWalletData(){
+  if(!currentSession?.access_token)return false;
+  try{
+    const data=await onlineRpc('get_my_wallet',{});
+    currentWalletBalance=data?.balance??0;
+    currentWalletTransactions=Array.isArray(data?.transactions)?data.transactions:[];
+    if(currentProfile){currentProfile.wallet_balance=currentWalletBalance;if(!$('profilePanel').classList.contains('hidden'))renderPlayerProfile();}
+    return true;
+  }catch(error){console.warn('Wallet fetch failed',error);currentWalletBalance=null;currentWalletTransactions=[];return false;}
 }
 function showPlayerProfile(){
   returnFromProfile=game?'game':(!$('homeLobby').classList.contains('hidden')?'home':(!$('settingsPanel').classList.contains('hidden')?'settings':'setup'));
@@ -1043,13 +1075,11 @@ $('saveProfileBtn').addEventListener('click',async()=>{
   try{
     const response=await fetch(BAAS_URL+'/rest/v1/profiles?id=eq.'+encodeURIComponent(currentUser.id),{
       method:'PATCH',
-      headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+currentSession.access_token,'Content-Type':'application/json','Prefer':'return=representation'},
+      headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+currentSession.access_token,'Content-Type':'application/json','Prefer':'return=minimal'},
       body:JSON.stringify({username})
     });
-    const data=await response.json().catch(()=>[]);
-    if(!response.ok)throw new Error(data.message||data.details||'ذخیره نام انجام نشد.');
-    if(Array.isArray(data)&&data[0])currentProfile=data[0];
-    else currentProfile={...currentProfile,username};
+    if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.message||data.details||'ذخیره نام انجام نشد.');}
+    currentProfile={...currentProfile,username};
     $('nickname').value=username;
     renderPlayerProfile();
     $('profileMessage').textContent='نام نمایشی ذخیره شد.';
@@ -1089,10 +1119,12 @@ async function openPlayerSession(session){
   currentUser=user;
   let profile=null;
   try{
-    const response=await fetch(BAAS_URL+'/rest/v1/profiles?select=player_id,username,avatar_url,created_at,games_count,wins_count,wallet_balance&id=eq.'+encodeURIComponent(user.id),{headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+session.access_token}});
+    const response=await fetch(BAAS_URL+'/rest/v1/profiles?select=player_id,username,avatar_url,created_at,games_count,wins_count&id=eq.'+encodeURIComponent(user.id),{headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+session.access_token}});
     if(response.ok){const rows=await response.json();profile=rows[0]||null;}
   }catch(error){console.warn('Profile fetch failed',error);}
   currentProfile=profile;
+  currentWalletBalance=null;currentWalletTransactions=[];
+  await refreshWalletData();
   const playerName=profile?.username||user.user_metadata?.display_name||'بازیکن';
   $('nickname').value=playerName;
   $('loginScreen').classList.add('hidden');
@@ -1150,7 +1182,7 @@ function onlineRpc(name,args={}){
       const map={
         room_not_found:'میزی با این کد پیدا نشد.',
         room_not_waiting:'این میز دیگر در انتظار بازیکن نیست.',
-        room_full:'ظرفیت میز تکمیل است؛ حداکثر ۲۰ نفر.',
+        room_full:'ظرفیت میز تکمیل است؛ حداکثر ۴۰ نفر.',
         need_two_players:'برای شروع حداقل دو بازیکن لازم است.',
         host_only:'فقط میزبان می‌تواند بازی را شروع کند.',
         host_cannot_leave_with_players:'برای خروج میزبان، ابتدا باید بازیکنان از میز خارج شوند.',
@@ -1158,7 +1190,10 @@ function onlineRpc(name,args={}){
         number_not_called:'این عدد هنوز خوانده نشده است.',
         mark_window_expired:'مهلت ۳۰ ثانیه‌ای این عدد تمام شده است.',
         number_not_on_your_card:'این عدد روی کارت تو نیست.',
-        room_membership_required:'عضویت تو در این میز تأیید نشد.'
+        room_membership_required:'عضویت تو در این میز تأیید نشد.',
+        insufficient_funds:'موجودی کیف پول کافی نیست. فعلاً امکان ورود به این میز را نداری.',
+        room_entry_unpaid:'ورودی همه بازیکنان باید از کیف پول پرداخت شده باشد.',
+        site_admin_wallet_missing:'حساب دریافت سهم سایت با شناسه ۱۰۰۰۰۰۱ پیدا نشد؛ تسویه متوقف شد.'
       };
       throw new Error(map[code]||code||'ارتباط با سرور انجام نشد.');
     }
@@ -1278,7 +1313,7 @@ async function refreshOnlineHall(){
     onlineMyRoom=mine||null;
     if(onlineMyRoom?.room_id&&!onlineHallRooms.some(room=>String(room.room_id)===String(onlineMyRoom.room_id))){
       const hostCount=Number(onlineMyRoom.players_count)||1;
-      onlineHallRooms.unshift({room_id:onlineMyRoom.room_id,code:onlineMyRoom.code,players_count:hostCount,remaining:Math.max(0,20-hostCount),entry_fee:Number(onlineMyRoom.entry_fee)||0});
+      onlineHallRooms.unshift({room_id:onlineMyRoom.room_id,code:onlineMyRoom.code,players_count:hostCount,remaining:Math.max(0,40-hostCount),entry_fee:Number(onlineMyRoom.entry_fee)||0});
     }
     renderOnlineHall();
   }catch(error){
@@ -1291,7 +1326,7 @@ function renderRoomCreateExistingCard(){
   if(onlineMyRoom?.room_id){
     const fee=Number(onlineMyRoom.entry_fee)||0;
     card.classList.remove('hidden');
-    card.innerHTML='<div class="hall-room-top"><span class="hall-room-code">میز فعال شما · '+fa(onlineMyRoom.code)+'</span><span class="hall-room-status">در انتظار</span></div><div class="hall-room-details"><div><b>'+fa(Number(onlineMyRoom.players_count)||1)+' نفر</b><small>بازیکنان حاضر</small></div><div><b>'+fa(fee.toLocaleString('en-US'))+' تومان</b><small>ورودی هر کارت</small></div><div><b>۲۰ نفر</b><small>ظرفیت میز</small></div></div><button class="hall-delete-button" type="button" data-delete-create-room>حذف میز و اصلاح مبلغ</button>';
+    card.innerHTML='<div class="hall-room-top"><span class="hall-room-code">میز فعال شما · '+fa(onlineMyRoom.code)+'</span><span class="hall-room-status">در انتظار</span></div><div class="hall-room-details"><div><b>'+fa(Number(onlineMyRoom.players_count)||1)+' نفر</b><small>بازیکنان حاضر</small></div><div><b>'+fa(fee.toLocaleString('en-US'))+' تومان</b><small>ورودی هر بازیکن · ۳ کارت</small></div><div><b>۴۰ نفر</b><small>ظرفیت میز</small></div></div><button class="hall-delete-button" type="button" data-delete-create-room>حذف میز و اصلاح مبلغ</button>';
     chooser.classList.add('hidden');
   }else{
     card.classList.add('hidden');card.innerHTML='';chooser.classList.remove('hidden');
@@ -1307,7 +1342,7 @@ async function openRoomCreateScreen(){
   try{onlineMyRoom=await onlineRpc('get_my_daberna_waiting_room',{})||onlineMyRoom||null;}
   catch(e){$('roomCreateStatus').textContent=e.message||'بررسی میز قبلی ناموفق بود.';}
   renderRoomCreateExistingCard();
-  if(!onlineMyRoom?.room_id)$('roomCreateStatus').textContent='مبلغ ورودی هر کارت را انتخاب کن.';
+  if(!onlineMyRoom?.room_id)$('roomCreateStatus').textContent='مبلغ ورودی هر بازیکن برای ۳ کارت را انتخاب کن.';
 }
 async function deleteMyOnlineRoom(button){
   if(!onlineMyRoom?.room_id)return;
@@ -1335,7 +1370,7 @@ async function createOnlineRoom(){
   const b=$('confirmCreateRoomBtn');if(b)b.disabled=true;
   $('roomCreateStatus').textContent='در حال ساخت میز و ثبت مبلغ ورودی...';
   try{
-    const result=await onlineRpc('create_daberna_room',{p_card:makeCard(),p_entry_fee:onlineSelectedEntryFee});
+    const result=await onlineRpc('create_daberna_room',{p_card:makeCards(),p_entry_fee:onlineSelectedEntryFee});
     if(result.already_exists){
       onlineMyRoom={room_id:result.room_id,code:result.code,entry_fee:result.entry_fee||0,players_count:1};
       renderRoomCreateExistingCard();
@@ -1380,7 +1415,7 @@ async function joinOnlineRoom(rawCode='',button=null){
   clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;$('hallDirectory').classList.add('hidden');
   if(b)b.disabled=true;$('onlineLobbyStatus').textContent='در حال پیوستن به میز...';
   try{
-    const result=await onlineRpc('join_daberna_room',{p_code:code,p_card:makeCard()});
+    const result=await onlineRpc('join_daberna_room',{p_code:code,p_card:makeCards()});
     onlineRoomId=result.room_id;onlineRoomCode=result.code;
     $('onlineBackBtn').classList.add('hidden');
     $('onlineRoomActions').classList.remove('hidden');
@@ -1394,7 +1429,7 @@ async function joinOnlineRoom(rawCode='',button=null){
 function renderOnlineState(state){
   onlineState=state;
   const room=state.room,members=state.members||[],calls=state.calls||[];
-  $('onlineRoomInfo').textContent='کد میز: '+room.code+' · '+members.length+' از ۲۰ بازیکن · وضعیت: '+(room.status==='waiting'?'در انتظار شروع':room.status==='playing'?'در حال بازی':'پایان‌یافته');
+  $('onlineRoomInfo').textContent='کد میز: '+room.code+' · '+members.length+' از ۴۰ بازیکن · وضعیت: '+(room.status==='waiting'?'در انتظار شروع':room.status==='playing'?'در حال بازی':'پایان‌یافته');
   $('onlinePlayers').innerHTML=members.map((m,i)=>'<div class="player"><strong>'+String(m.username).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+(m.user_id===room.host_id?' 👑':'')+'</strong><small>'+(m.user_id===currentUser.id?'شما':'بازیکن '+fa(i+1))+'</small></div>').join('');
   $('onlineStartBtn').classList.toggle('hidden',!(room.status==='waiting'&&room.host_id===currentUser.id));
   $('onlineStartBtn').disabled=members.length<2;
@@ -1411,18 +1446,25 @@ function renderOnlineGame(state){
   const room=state.room,members=state.members||[],calls=state.calls||[];
   const me=members.find(m=>m.user_id===currentUser.id);
   if(!me)return;
-  $('onlineRoundLabel').textContent=fa(members.length)+' / ۲۰ بازیکن';
+  $('onlineRoundLabel').textContent=fa(members.length)+' / ۴۰ بازیکن';
   $('onlineGameRoomCode').textContent='کد میز: '+room.code+' · قرعه‌کشی هر ۷ ثانیه';
   const called=calls.map(c=>Number(c.number));
   $('onlineNumberBoard').innerHTML=Array.from({length:90},(_,i)=>i+1).map(n=>'<div class="board-cell '+(called.includes(n)?'called':'')+'">'+fa(n)+'</div>').join('');
-  $('onlineMyCard').innerHTML='<div class="player-card"><div class="card-head"><span>کارت اختصاصی شما</span><span>۱۵ عدد</span></div><div class="card-grid">'+me.card.flat().map(n=>n===null?'<div class="cell empty"></div>':'<div class="cell '+(me.marks.includes(Number(n))?'marked':called.includes(Number(n))?'selectable':'')+'" data-online-number="'+n+'">'+fa(n)+'</div>').join('')+'</div></div>';
+  const cardGroups=Array.from({length:Math.ceil(me.card.length/3)},(_,i)=>me.card.slice(i*3,i*3+3));
+  $('onlineMyCard').innerHTML=cardGroups.map((rows,i)=>'<div class="player-card"><div class="card-head"><span>کارت '+fa(i+1)+'</span><span>۱۵ عدد</span></div><div class="card-grid">'+rows.flat().map(n=>n===null?'<div class="cell empty"></div>':'<div class="cell '+(me.marks.includes(Number(n))?'marked':called.includes(Number(n))?'selectable':'')+'" data-online-number="'+n+'">'+fa(n)+'</div>').join('')+'</div></div>').join('');
   const recent=called.slice(-5).reverse();
   $('onlineCalledBalls').innerHTML=Array.from({length:5},(_,i)=>recent[i]===undefined?'<span class="ball-placeholder"></span>':'<span class="ball '+(i===0?'latest':'')+'">'+fa(recent[i])+'</span>').join('');
-  const winner=members.find(m=>m.user_id===room.winner_id);
+  const winners=Array.isArray(state.winners)?state.winners:[];
+  const winner=members.find(m=>m.user_id===room.winner_id)||winners[0]||null;
   if(room.status==='finished'&&winner)playOnlineWinnerAudio(room,winner);
-  $('onlineWinner').classList.toggle('hidden',!winner);
-  if(winner){$('onlineWinner').textContent='';const winnerLabel=document.createElement('b');winnerLabel.textContent='🏆 '+winner.username+' برنده شد!';$('onlineWinner').appendChild(winnerLabel);}
-  $('onlineGameStatus').textContent=room.status==='finished'?(winner?'مسابقه تمام شد.':'مسابقه پایان یافت.'):'عدد خوانده‌شده را در کارت خودت علامت بزن؛ بعد از ۳۰ ثانیه فقط همان عدد خودکار ثبت می‌شود.';
+  $('onlineWinner').classList.toggle('hidden',winners.length===0&&!winner);
+  if(winners.length){
+    $('onlineWinner').textContent='';
+    const title=document.createElement('b');title.textContent='🏆 برندگان مسابقه';$('onlineWinner').appendChild(title);
+    winners.forEach(w=>{const line=document.createElement('div');line.textContent=w.username+' · '+Number(w.prize_amount||0).toLocaleString('fa-IR')+' تومان';$('onlineWinner').appendChild(line);});
+  }else if(winner){$('onlineWinner').textContent='';const winnerLabel=document.createElement('b');winnerLabel.textContent='🏆 '+winner.username+' برنده شد!';$('onlineWinner').appendChild(winnerLabel);}
+  $('onlineGameStatus').textContent=room.status==='finished'?(winners.length?'مسابقه تمام شد؛ همه برندگان هم‌زمان ثبت شدند.':winner?'مسابقه تمام شد.':'مسابقه پایان یافت.'):'عدد خوانده‌شده را علامت بزن؛ پس از پایان مهلت ۳۰ ثانیه‌ای، همه برندگان هم‌زمان ثبت می‌شوند.';
+  if(room.status==='finished'&&window.__dabernaWalletRefreshRoom!==room.id){window.__dabernaWalletRefreshRoom=room.id;refreshWalletData();}
   calls.forEach(c=>{const n=Number(c.number);if(!onlineSeenCalls.has(n)){onlineSeenCalls.add(n);if(onlineSeenCalls.size===1||Date.now()-new Date(c.called_at).getTime()<2500)announceNumber(n);}});
 }
 async function onlinePoll(){
