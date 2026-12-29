@@ -249,7 +249,12 @@ BEGIN
   IF v_target IS NULL THEN RAISE EXCEPTION 'player_not_found'; END IF;
   v_type:=CASE WHEN p_amount>0 THEN 'admin_credit' ELSE 'admin_debit' END;
   v_key:='admin_wallet:'||gen_random_uuid()::text;
-  PERFORM public.wallet_post_transaction(v_target,p_amount,v_type,NULL,v_key,trim(p_reason));
+  UPDATE public.profiles
+    SET wallet_balance=wallet_balance+p_amount
+    WHERE id=v_target AND wallet_balance+p_amount>=0
+    RETURNING wallet_balance INTO STRICT p_amount;
+  INSERT INTO public.wallet_transactions(user_id,room_id,transaction_type,amount,balance_after,idempotency_key,description)
+  VALUES(v_target,NULL,v_type,p_amount,p_amount,v_key,trim(p_reason));
   PERFORM public.daberna_admin_audit_write('wallet_adjust', 'player',p_player_id::text,p_reason,
     jsonb_build_object('amount',p_amount,'transaction_type',v_type));
   RETURN jsonb_build_object('ok',true,'player_id',p_player_id,'amount',p_amount);
