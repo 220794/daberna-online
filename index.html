@@ -1772,7 +1772,7 @@ async function adminLoad(tab=adminCurrentTab){
 async function adminSearchUsers(q){
  try{
   const rows=await adminRpc('daberna_admin_list_users',{p_search:q||null});
-  $('adminUserResults').innerHTML='<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>شناسه</th><th>نام</th><th>بازی</th><th>برد</th><th>موجودی</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'+((rows||[]).map(u=>'<tr><td>'+adminEsc(u.player_id)+'</td><td>'+adminEsc(u.username)+'</td><td>'+adminFa(u.games_count)+'</td><td>'+adminFa(u.wins_count)+'</td><td>'+adminFa(u.wallet_balance)+' تومان</td><td>'+(u.is_suspended?'مسدود':'فعال')+'</td><td><button class="admin-action alt" data-wallet-user="'+adminEsc(u.player_id)+'">تغییر کیف پول</button><button class="admin-action '+(u.is_suspended?'alt':'danger')+'" data-suspend-user="'+adminEsc(u.player_id)+'" data-suspended="'+String(!!u.is_suspended)+'">'+(u.is_suspended?'رفع مسدودی':'مسدودسازی')+'</button></td></tr>').join('')||'<tr><td colspan="7">کاربری پیدا نشد.</td></tr>')+'</tbody></table></div>';
+  $('adminUserResults').innerHTML='<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>شناسه</th><th>نام</th><th>بازی</th><th>برد</th><th>موجودی</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'+((rows||[]).map(u=>'<tr><td>'+adminEsc(u.player_id)+'</td><td>'+adminEsc(u.username)+'</td><td>'+adminFa(u.games_count)+'</td><td>'+adminFa(u.wins_count)+'</td><td>'+adminFa(u.wallet_balance)+' تومان</td><td>'+(u.is_suspended?'مسدود':'فعال')+'</td><td><button class="admin-action '+(u.is_suspended?'alt':'danger')+'" data-suspend-user="'+adminEsc(u.player_id)+'" data-suspended="'+String(!!u.is_suspended)+'">'+(u.is_suspended?'رفع مسدودی':'مسدودسازی')+'</button></td></tr>').join('')||'<tr><td colspan="7">کاربری پیدا نشد.</td></tr>')+'</tbody></table></div>';
  }catch(e){$('adminUserResults').textContent=e.message||'جست‌وجو ناموفق بود.';}
 }
 $('drawerAdminBtn').addEventListener('click',openAdminPanel);
@@ -1819,12 +1819,6 @@ $('adminContent').addEventListener('click',async e=>{
    const reason=prompt('دلیل حذف میز را وارد کن:');if(!reason)return;
    if(!confirm('فقط میز در انتظار حذف شود؟'))return;
    await adminRpc('daberna_admin_room_action',{p_room_id:b.dataset.roomDelete,p_action:'delete',p_reason:reason});adminStatus('میز حذف شد.');adminLoad('rooms');return;
-  }
-  if(b.dataset.walletUser){
-   const amount=prompt('مبلغ را به تومان وارد کن؛ برای کسر موجودی عدد منفی بنویس:');if(amount===null)return;
-   const reason=prompt('دلیل ثبت تراکنش:');if(!reason)return;
-   await adminRpc('daberna_admin_wallet_adjust',{p_player_id:Number(b.dataset.walletUser),p_amount:Number(amount),p_reason:reason});
-   adminStatus('تراکنش کیف پول ثبت شد.');adminSearchUsers($('adminUserSearch').value.trim());return;
   }
   if(b.dataset.suspendUser){
    const suspended=b.dataset.suspended==='true',reason=suspended?'رفع مسدودی توسط مالک':'دلیل مسدودسازی را وارد کن:';
