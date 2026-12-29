@@ -153,8 +153,11 @@ BEGIN
   IF v_count>=v_room.max_players THEN RAISE EXCEPTION 'room_full'; END IF;
   INSERT INTO public.daberna_room_members(room_id,user_id,username,card)
   VALUES(v_room.id,v_user,v_name,p_card) RETURNING entry_payment_key INTO v_payment_key;
-  PERFORM private.apply_daberna_wallet_transaction(v_user,-v_room.entry_fee,'entry_fee',v_room.id,v_room.code,
-    'room:'||v_room.id::text||':entry:'||v_payment_key::text,'ورودی مسابقه میز '||v_room.code);
+  IF v_room.entry_fee>0 THEN
+    IF NOT EXISTS(SELECT 1 FROM public.profiles WHERE player_id=1000001) THEN RAISE EXCEPTION 'wallet_admin_missing'; END IF;
+    PERFORM private.apply_daberna_wallet_transaction(v_user,-v_room.entry_fee,'entry_fee',v_room.id,v_room.code,
+      'room:'||v_room.id::text||':entry:'||v_payment_key::text,'ورودی مسابقه میز '||v_room.code);
+  END IF;
   UPDATE public.daberna_room_members SET entry_fee_paid=true WHERE room_id=v_room.id AND user_id=v_user;
   RETURN jsonb_build_object('room_id',v_room.id,'code',v_room.code,'already_joined',false);
 END;
@@ -182,8 +185,11 @@ BEGIN
   IF v_count>=v_room.max_players THEN RAISE EXCEPTION 'room_full'; END IF;
   INSERT INTO public.daberna_room_members(room_id,user_id,username,card)
   VALUES(v_room.id,v_user,v_name,p_card) RETURNING entry_payment_key INTO v_payment_key;
-  PERFORM private.apply_daberna_wallet_transaction(v_user,-v_room.entry_fee,'entry_fee',v_room.id,v_room.code,
-    'room:'||v_room.id::text||':entry:'||v_payment_key::text,'ورودی مسابقه میز '||v_room.code);
+  IF v_room.entry_fee>0 THEN
+    IF NOT EXISTS(SELECT 1 FROM public.profiles WHERE player_id=1000001) THEN RAISE EXCEPTION 'wallet_admin_missing'; END IF;
+    PERFORM private.apply_daberna_wallet_transaction(v_user,-v_room.entry_fee,'entry_fee',v_room.id,v_room.code,
+      'room:'||v_room.id::text||':entry:'||v_payment_key::text,'ورودی مسابقه میز '||v_room.code);
+  END IF;
   UPDATE public.daberna_room_members SET entry_fee_paid=true WHERE room_id=v_room.id AND user_id=v_user;
   RETURN jsonb_build_object('room_id',v_room.id,'code',v_room.code,'already_joined',false);
 END;
@@ -369,8 +375,10 @@ BEGIN
 
     IF coalesce(v_winner_count,0)>0 THEN
       SELECT count(*) INTO v_member_count FROM public.daberna_room_members WHERE room_id=p_room_id;
-      SELECT id INTO v_admin_id FROM public.profiles WHERE player_id=1000001;
-      IF v_admin_id IS NULL THEN RAISE EXCEPTION 'wallet_admin_missing'; END IF;
+      IF v_room.entry_fee>0 THEN
+        SELECT id INTO v_admin_id FROM public.profiles WHERE player_id=1000001;
+        IF v_admin_id IS NULL THEN RAISE EXCEPTION 'wallet_admin_missing'; END IF;
+      END IF;
       v_total_entries:=v_room.entry_fee*v_member_count;
       v_site_share:=floor(v_total_entries*0.10);
       v_prize_pool:=v_total_entries-v_site_share;
