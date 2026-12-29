@@ -597,6 +597,31 @@ footer{padding-top:18px;color:#e7d5b5}
 .wallet-transaction strong{white-space:nowrap;font-size:12px}
 .wallet-transaction .positive{color:#18734d}.wallet-transaction .negative{color:#a34825}
 </style>
+
+<style>
+.admin-screen{max-width:980px;margin:18px auto;padding:18px;background:#fffdf7;border:1px solid #d9c18a;border-radius:18px;box-shadow:0 12px 35px #24170d18;color:#30251d}
+.admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #eadfc8;padding-bottom:12px}
+.admin-head h2{margin:0;color:#6b2638}.admin-sub{font-size:11px;color:#786b5d;margin-top:5px}
+.admin-close{background:#6b2638;color:#fff;padding:10px 14px}
+.admin-tabs{display:flex;gap:7px;overflow:auto;padding:13px 0}
+.admin-tabs button{white-space:nowrap;background:#f4ead6;color:#633047;border:1px solid #ddc99f;padding:9px 13px}
+.admin-tabs button.active{background:#6b2638;color:#fff}
+.admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px;margin:8px 0 15px}
+.admin-stat{background:#f8f2e7;border:1px solid #eadfc8;border-radius:12px;padding:12px}
+.admin-stat small{display:block;color:#796b5e;font-size:11px}.admin-stat b{display:block;color:#6b2638;font-size:19px;margin-top:5px}
+.admin-card{background:#fff;border:1px solid #eadfc8;border-radius:13px;padding:13px;margin:10px 0}
+.admin-card h3{margin:0 0 10px;color:#6b2638;font-size:14px}
+.admin-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.admin-row input,.admin-row select{min-width:0;flex:1;padding:10px;border:1px solid #d8c8aa;border-radius:9px;background:#fff;color:#30251d}
+.admin-action{background:#6b2638;color:#fff;padding:9px 12px}.admin-action.alt{background:#b18a42;color:#231a12}.admin-action.danger{background:#9c342f}
+.admin-table-wrap{overflow:auto;max-width:100%}.admin-table{width:100%;border-collapse:collapse;font-size:11px;min-width:600px}
+.admin-table th,.admin-table td{padding:9px 7px;border-bottom:1px solid #eee4d3;text-align:right;vertical-align:middle}
+.admin-table th{color:#6b2638;background:#faf5eb;white-space:nowrap}
+.admin-table td button{font-size:10px;padding:6px 8px;margin:2px}
+.admin-status{font-size:12px;color:#765d43;min-height:22px;line-height:1.8}
+.admin-muted{font-size:11px;color:#84796d;line-height:1.8}
+@media(max-width:520px){.admin-screen{margin:10px 7px;padding:12px}.admin-head h2{font-size:17px}.admin-stat b{font-size:16px}}
+</style>
 </head>
 <body>
 <header><div class="brand">CAFE RASHEN</div><div class="logo daberna-title"><span class="daberna-card-mark" aria-hidden="true"><span>د</span><small>۹</small></span><span>دبرنا</span></div><div class="subtitle">میز خصوصی آنلاین · حداکثر ۴۰ بازیکن</div></header>
@@ -637,8 +662,22 @@ footer{padding-top:18px;color:#e7d5b5}
 <aside class="side-drawer" id="sideDrawer" aria-label="منوی اصلی" aria-hidden="true">
   <div class="drawer-head"><span>منوی دبرنا</span><button class="drawer-close" id="drawerClose" type="button" aria-label="بستن منو">✕</button></div>
   <button class="drawer-profile" id="drawerProfileBtn" type="button">👤 پروفایل من</button>
+  <button class="drawer-profile hidden" id="drawerAdminBtn" type="button">♛ پنل مدیریت</button>
   <div class="drawer-note">مشاهده کد بازیکن و اطلاعات حساب</div>
 </aside>
+<section class="admin-screen hidden" id="adminPanel" dir="rtl">
+  <div class="admin-head"><div><h2>پنل مدیریت دبرنا</h2><div class="admin-sub">دسترسی مالک · شناسه بازیکن ۱۰۰۰۰۰۱</div></div><button class="admin-close" id="adminCloseBtn" type="button">بازگشت</button></div>
+  <div class="admin-tabs" id="adminTabs">
+    <button type="button" data-admin-tab="overview" class="active">نمای کلی</button>
+    <button type="button" data-admin-tab="rooms">مدیریت میزها</button>
+    <button type="button" data-admin-tab="users">کاربران و کیف پول</button>
+    <button type="button" data-admin-tab="finance">گزارش مالی</button>
+    <button type="button" data-admin-tab="settings">تنظیمات</button>
+    <button type="button" data-admin-tab="audit">گزارش فعالیت‌ها</button>
+  </div>
+  <div class="admin-status" id="adminStatus">در حال بارگذاری...</div>
+  <div id="adminContent"></div>
+</section>
 <section class="lobby-scene" id="homeLobby">
   <div class="lobby-kicker">CAFE RASHEN · ONLINE GAME</div>
   <h1 class="lobby-title">دبرنا</h1>
@@ -1123,6 +1162,7 @@ async function openPlayerSession(session){
     if(response.ok){const rows=await response.json();profile=rows[0]||null;}
   }catch(error){console.warn('Profile fetch failed',error);}
   currentProfile=profile;
+  $('drawerAdminBtn')?.classList.toggle('hidden',Number(profile?.player_id)!==1000001);
   currentWalletBalance=null;currentWalletTransactions=[];
   await refreshWalletData();
   const playerName=profile?.username||user.user_metadata?.display_name||'بازیکن';
@@ -1543,6 +1583,91 @@ $('onlineMyCard').addEventListener('click',e=>{
   const me=onlineState.members.find(m=>m.user_id===currentUser.id);
   if(!me||me.marks.includes(n))return;
   markOnlineNumber(n);
+});
+
+
+/* Owner-only administration UI. Every write is re-authorized by SECURITY DEFINER RPCs. */
+let adminCurrentTab='overview';
+const adminFa=n=>Number(n||0).toLocaleString('fa-IR');
+const adminEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function adminOwner(){return Number(currentProfile?.player_id)===1000001;}
+function adminStatus(s){$('adminStatus').textContent=s||'';}
+function adminStat(label,value){return '<div class="admin-stat"><small>'+adminEsc(label)+'</small><b>'+adminEsc(value)+'</b></div>';}
+async function adminRpc(name,args={}){if(!adminOwner())throw new Error('دسترسی فقط برای مالک سایت مجاز است.');return onlineRpc(name,args);}
+function openAdminPanel(){
+ if(!adminOwner()){alert('این بخش فقط برای مالک سایت فعال است.');return;}
+ $('sideDrawer').classList.remove('open');$('drawerBackdrop').classList.remove('open');
+ $('homeLobby').classList.add('hidden');$('profilePanel').classList.add('hidden');$('settingsPanel').classList.add('hidden');
+ $('adminPanel').classList.remove('hidden');adminLoad('overview');
+}
+function closeAdminPanel(){$('adminPanel').classList.add('hidden');$('homeLobby').classList.remove('hidden');}
+async function adminLoad(tab=adminCurrentTab){
+ adminCurrentTab=tab;document.querySelectorAll('[data-admin-tab]').forEach(b=>b.classList.toggle('active',b.dataset.adminTab===tab));
+ $('adminContent').innerHTML='<div class="admin-card">در حال دریافت اطلاعات امن از سرور...</div>';adminStatus('');
+ try{
+  if(tab==='overview'){
+   const d=await adminRpc('daberna_admin_overview');
+   $('adminContent').innerHTML='<div class="admin-grid">'+adminStat('کل کاربران',adminFa(d.total_users))+adminStat('میزهای فعال',adminFa(d.active_rooms))+adminStat('میزهای در انتظار',adminFa(d.waiting_rooms))+adminStat('میزهای در حال بازی',adminFa(d.playing_rooms))+adminStat('میزهای پایان‌یافته',adminFa(d.finished_rooms))+adminStat('کاربران مسدود',adminFa(d.suspended_users))+adminStat('موجودی کل کیف پول کاربران',adminFa(d.wallet_total)+' تومان')+adminStat('درآمد امروز سایت',adminFa(d.today_revenue)+' تومان')+adminStat('درآمد ماه سایت',adminFa(d.month_revenue)+' تومان')+'</div><div class="admin-card"><h3>خلاصه مالی</h3><div class="admin-grid">'+adminStat('کل ورودیه‌ها',adminFa(d.entry_fees_total)+' تومان')+adminStat('سهم سایت',adminFa(d.site_revenue_total)+' تومان')+adminStat('جوایز پرداخت‌شده',adminFa(d.prizes_total)+' تومان')+'</div></div>';
+  }else if(tab==='rooms'){
+   const rooms=await adminRpc('daberna_admin_list_rooms',{p_status:null});
+   $('adminContent').innerHTML='<div class="admin-card"><h3>همه میزها</h3><div class="admin-row"><button class="admin-action alt" id="adminRefreshRooms">به‌روزرسانی</button><span class="admin-muted">توقف میز، ورودیه‌های پرداخت‌شده را طبق دفترکل بازمی‌گرداند. حذف فقط برای میز در انتظار مجاز است.</span></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>کد</th><th>وضعیت</th><th>میزبان</th><th>بازیکنان</th><th>ورودیه</th><th>عملیات</th></tr></thead><tbody>'+((rooms||[]).map(r=>'<tr><td>'+adminEsc(r.code)+'</td><td>'+adminEsc(r.status)+'</td><td>'+adminEsc(r.host_name)+' · '+adminEsc(r.host_player_id)+'</td><td>'+adminFa(r.players_count)+' / '+adminFa(r.max_players)+'</td><td>'+adminFa(r.entry_fee)+' تومان</td><td>'+(r.status!=='finished'?'<button class="admin-action danger" data-room-stop="'+adminEsc(r.id)+'">توقف و بازپرداخت</button>':'')+(r.status==='waiting'?'<button class="admin-action" data-room-delete="'+adminEsc(r.id)+'">حذف میز</button>':'')+'</td></tr>').join(''))||'<tr><td colspan="6">میزی ثبت نشده است.</td></tr>'+'</tbody></table></div></div>';
+  }else if(tab==='users'){
+   $('adminContent').innerHTML='<div class="admin-card"><h3>جست‌وجوی کاربر</h3><div class="admin-row"><input id="adminUserSearch" placeholder="شناسه بازیکن یا نام کاربری"><button class="admin-action" id="adminUserSearchBtn">جست‌وجو</button></div><div id="adminUserResults"></div></div>';
+   await adminSearchUsers('');
+  }else if(tab==='finance'){
+   const [d,tx]=await Promise.all([adminRpc('daberna_admin_financial_report',{p_from:null,p_to:null}),adminRpc('daberna_admin_list_transactions',{p_from:null,p_to:null,p_type:null,p_limit:200})]);
+   $('adminContent').innerHTML='<div class="admin-grid">'+adminStat('ورودیه‌ها',adminFa(d.entry_fees)+' تومان')+adminStat('بازپرداخت‌ها',adminFa(d.refunds)+' تومان')+adminStat('جوایز',adminFa(d.prizes)+' تومان')+adminStat('درآمد سایت',adminFa(d.site_revenue)+' تومان')+adminStat('شارژ دستی',adminFa(d.admin_credits)+' تومان')+adminStat('کسر دستی',adminFa(d.admin_debits)+' تومان')+'</div><div class="admin-card"><h3>آخرین تراکنش‌ها</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>زمان</th><th>بازیکن</th><th>نوع</th><th>مبلغ</th><th>شرح</th></tr></thead><tbody>'+((tx||[]).map(t=>'<tr><td>'+adminEsc(new Date(t.created_at).toLocaleString('fa-IR'))+'</td><td>'+adminEsc(t.username)+' · '+adminEsc(t.player_id)+'</td><td>'+adminEsc(t.transaction_type)+'</td><td>'+adminFa(t.amount)+' تومان</td><td>'+adminEsc(t.description)+'</td></tr>').join(''))||'<tr><td colspan="5">تراکنشی ثبت نشده است.</td></tr>'+'</tbody></table></div></div>';
+  }else if(tab==='settings'){
+   const s=await adminRpc('daberna_admin_get_settings');
+   $('adminContent').innerHTML='<div class="admin-card"><h3>محدودیت‌های سایت</h3><div class="admin-row"><label>حداکثر بازیکن هر میز</label><input id="adminMaxPlayers" type="number" min="2" max="20" value="'+adminEsc(s.max_players_per_room)+'"></div><div class="admin-row"><label>حداکثر میز فعال</label><input id="adminMaxRooms" type="number" min="1" max="10" value="'+adminEsc(s.max_active_rooms)+'"></div><div class="admin-row"><label>مبالغ ورودی (تومان، با کاما جدا کن)</label><input id="adminEntryFees" value="'+adminEsc((s.entry_fee_options||[]).join(','))+'"></div><button class="admin-action" id="adminSaveSettings">ذخیره تنظیمات</button><p class="admin-muted">سقف بازیکنان بین ۲ تا ۲۰ و میزهای فعال بین ۱ تا ۱۰ قابل تنظیم است. تغییرات سمت سرور اعمال می‌شود.</p></div>';
+  }else if(tab==='audit'){
+   const rows=await adminRpc('daberna_admin_audit_list',{p_limit:300});
+   $('adminContent').innerHTML='<div class="admin-card"><h3>تاریخچه عملیات مدیریتی</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>زمان</th><th>عملیات</th><th>هدف</th><th>شناسه</th><th>دلیل</th><th>جزئیات</th></tr></thead><tbody>'+((rows||[]).map(a=>'<tr><td>'+adminEsc(new Date(a.created_at).toLocaleString('fa-IR'))+'</td><td>'+adminEsc(a.action)+'</td><td>'+adminEsc(a.target_type)+'</td><td>'+adminEsc(a.target_id)+'</td><td>'+adminEsc(a.reason)+'</td><td>'+adminEsc(JSON.stringify(a.details||{}))+'</td></tr>').join(''))||'<tr><td colspan="6">فعالیتی ثبت نشده است.</td></tr>'+'</tbody></table></div></div>';
+  }
+ }catch(e){$('adminContent').innerHTML='<div class="admin-card">بارگذاری این بخش ناموفق بود.</div>';adminStatus(e.message||'خطا در دریافت اطلاعات.');}
+}
+async function adminSearchUsers(q){
+ try{
+  const rows=await adminRpc('daberna_admin_list_users',{p_search:q||null});
+  $('adminUserResults').innerHTML='<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>شناسه</th><th>نام</th><th>بازی</th><th>برد</th><th>موجودی</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'+((rows||[]).map(u=>'<tr><td>'+adminEsc(u.player_id)+'</td><td>'+adminEsc(u.username)+'</td><td>'+adminFa(u.games_count)+'</td><td>'+adminFa(u.wins_count)+'</td><td>'+adminFa(u.wallet_balance)+' تومان</td><td>'+(u.is_suspended?'مسدود':'فعال')+'</td><td><button class="admin-action alt" data-wallet-user="'+adminEsc(u.player_id)+'">تغییر کیف پول</button><button class="admin-action '+(u.is_suspended?'alt':'danger')+'" data-suspend-user="'+adminEsc(u.player_id)+'" data-suspended="'+String(!!u.is_suspended)+'">'+(u.is_suspended?'رفع مسدودی':'مسدودسازی')+'</button></td></tr>').join(''))||'<tr><td colspan="7">کاربری پیدا نشد.</td></tr>'+'</tbody></table></div>';
+ }catch(e){$('adminUserResults').textContent=e.message||'جست‌وجو ناموفق بود.';}
+}
+$('drawerAdminBtn').addEventListener('click',openAdminPanel);
+$('adminCloseBtn').addEventListener('click',closeAdminPanel);
+$('adminTabs').addEventListener('click',e=>{const b=e.target.closest('[data-admin-tab]');if(b)adminLoad(b.dataset.adminTab);});
+$('adminContent').addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ try{
+  if(b.id==='adminRefreshRooms'){adminLoad('rooms');return;}
+  if(b.id==='adminUserSearchBtn'){adminSearchUsers($('adminUserSearch').value.trim());return;}
+  if(b.id==='adminSaveSettings'){
+   const fees=$('adminEntryFees').value.split(',').map(x=>Number(x.trim())).filter(Number.isFinite);
+   await adminRpc('daberna_admin_update_settings',{p_max_players:Number($('adminMaxPlayers').value),p_max_rooms:Number($('adminMaxRooms').value),p_entry_fees:fees});
+   adminStatus('تنظیمات با موفقیت ذخیره شد.');adminLoad('settings');return;
+  }
+  if(b.dataset.roomStop){
+   const reason=prompt('دلیل توقف میز را وارد کن:');if(!reason)return;
+   if(!confirm('میز متوقف و مبالغ ورودیه پرداخت‌شده بازگردانده شود؟'))return;
+   await adminRpc('daberna_admin_room_action',{p_room_id:b.dataset.roomStop,p_action:'stop',p_reason:reason});adminStatus('میز متوقف شد و بازپرداخت‌های مجاز ثبت شد.');adminLoad('rooms');return;
+  }
+  if(b.dataset.roomDelete){
+   const reason=prompt('دلیل حذف میز را وارد کن:');if(!reason)return;
+   if(!confirm('فقط میز در انتظار حذف شود؟'))return;
+   await adminRpc('daberna_admin_room_action',{p_room_id:b.dataset.roomDelete,p_action:'delete',p_reason:reason});adminStatus('میز حذف شد.');adminLoad('rooms');return;
+  }
+  if(b.dataset.walletUser){
+   const amount=prompt('مبلغ را به تومان وارد کن؛ برای کسر موجودی عدد منفی بنویس:');if(amount===null)return;
+   const reason=prompt('دلیل ثبت تراکنش:');if(!reason)return;
+   await adminRpc('daberna_admin_wallet_adjust',{p_player_id:Number(b.dataset.walletUser),p_amount:Number(amount),p_reason:reason});
+   adminStatus('تراکنش کیف پول ثبت شد.');adminSearchUsers($('adminUserSearch').value.trim());return;
+  }
+  if(b.dataset.suspendUser){
+   const suspended=b.dataset.suspended==='true',reason=suspended?'رفع مسدودی توسط مالک':'دلیل مسدودسازی را وارد کن:';
+   const why=prompt(reason);if(!why)return;
+   await adminRpc('daberna_admin_set_suspension',{p_player_id:Number(b.dataset.suspendUser),p_suspended:!suspended,p_until:null,p_reason:why});
+   adminStatus('وضعیت حساب به‌روزرسانی شد.');adminSearchUsers($('adminUserSearch').value.trim());
+  }
+ }catch(err){adminStatus(err.message||'عملیات انجام نشد.');}
 });
 
 </script>
