@@ -588,7 +588,18 @@ footer{padding-top:18px;color:#e7d5b5}
 .hall-rooms{display:grid;grid-template-columns:1fr;gap:12px;margin:0 0 18px}.hall-my-room{margin:0 0 16px;padding:14px;border:1px solid #b98c45;border-radius:17px;background:linear-gradient(145deg,#fff8e9,#f0dfbd);box-shadow:inset 0 0 0 2px #fff9,0 5px 14px #4b102815}.hall-delete-button{width:100%;margin-top:10px;min-height:42px;background:linear-gradient(135deg,#7e253d,#51152d);border-color:#51152d;color:#fff}.hall-room{padding:14px;border:1px solid #d9bd87;border-bottom:4px solid #a77a36;border-radius:17px;background:linear-gradient(145deg,#fffdf8,#f7ead8);box-shadow:0 5px 13px #4b102815}.hall-room-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.hall-room-code{font-size:17px;font-weight:900;color:#681b38;letter-spacing:1px}.hall-room-status{padding:6px 9px;border-radius:9px;background:#e8f1e7;color:#386044;font-size:10px;font-weight:900}.hall-room-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.hall-room-details>div{padding:9px 5px;border:1px solid #ead9bd;border-radius:11px;background:#fffaf2;text-align:center;min-width:0}.hall-room-details b{display:block;color:#681b38;font-size:14px;white-space:nowrap;line-height:1.35}.hall-room-details small{display:block;color:#80636d;font-size:10px;margin-top:3px;white-space:normal;line-height:1.45}.hall-join-button{width:100%;margin-top:11px;min-height:43px}.hall-empty{padding:22px 16px;text-align:center;border:1px dashed #c9a96d;border-radius:17px;color:#80636d;background:#fffaf2;font-size:12px;line-height:2}.hall-empty b{display:block;color:#741b3d;font-size:14px;margin-bottom:4px}.hall-create{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:14px;border-top:1px solid #e5d4b4;color:#80636d;font-size:12px}.hall-create button{white-space:nowrap}.room-create-screen{padding:18px;border:1px solid #d8bd8c;border-radius:20px;background:linear-gradient(155deg,#fffaf0,#f1e2c8);box-shadow:0 8px 24px #4b102815}.fee-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.fee-option{min-width:0;padding:16px 7px;border:1px solid #d8bd8c;border-radius:15px;background:#fffaf2;color:#681b38;display:flex;flex-direction:column;align-items:center;gap:6px}.fee-option strong{font-size:19px;font-weight:950}.fee-option small{font-size:10px;color:#80636d}.fee-option.selected{border:2px solid #9a6d2d;background:linear-gradient(145deg,#fff1ce,#f3dba9);box-shadow:0 0 0 3px #c79d4a25}.room-create-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}.room-create-actions button{width:100%;min-height:45px}.room-create-existing{margin:12px 0}.room-create-existing .hall-room-details{margin-top:10px}@media(max-width:390px){.room-create-screen{padding:13px}.fee-options{gap:6px}.fee-option{padding:13px 4px}.fee-option strong{font-size:16px}.room-create-actions{grid-template-columns:1fr}}
 @media(max-width:420px){#onlineLobby{margin:12px 8px;padding:15px 11px}.hall-room{padding:11px}.hall-room-details{gap:4px}.hall-room-details>div{padding:8px 3px}.hall-room-details b{font-size:12px}.hall-room-details small{font-size:9px}.hall-create{align-items:stretch;flex-direction:column}.hall-create button{width:100%}.hall-search-row button{min-width:82px}}
 </style>
-</head>
+<style>
+.wallet-history{margin:14px 0 18px;padding:14px;border:1px solid #dfc99f;border-radius:14px;background:#fffaf1}
+.wallet-history h3{margin:0 0 6px;color:#681b38;font-size:14px}
+.wallet-transactions{display:grid;gap:8px;margin-top:10px}
+.wallet-transaction{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid #eadcc5;border-radius:10px;background:#fffdf8}
+.wallet-transaction-details{display:grid;gap:4px;min-width:0}
+.wallet-transaction-details strong{font-size:12px;color:#4b1028}
+.wallet-transaction-details small{font-size:10px;color:#8b737b;overflow-wrap:anywhere}
+.wallet-transaction b{font-size:12px;white-space:nowrap}
+.wallet-credit{color:#237a4d}.wallet-debit{color:#a33b43}
+@media(max-width:420px){.wallet-transaction{align-items:flex-start;flex-direction:column}.wallet-transaction b{white-space:normal}}
+</style></head>
 <body>
 <header><div class="brand">CAFE RASHEN</div><div class="logo daberna-title"><span class="daberna-card-mark" aria-hidden="true"><span>د</span><small>۹</small></span><span>دبرنا</span></div><div class="subtitle">میز خصوصی آنلاین · حداکثر ۲۰ بازیکن</div></header>
 
@@ -671,6 +682,11 @@ footer{padding-top:18px;color:#e7d5b5}
     <div class="profile-stat"><b id="profileWins">۰</b><span>برد</span></div>
     <div class="profile-stat"><b id="profileRate">۰٪</b><span>درصد برد</span></div>
     <div class="profile-stat"><b id="profileWallet">۰</b><span>موجودی کیف پول</span></div>
+  </div>
+  <div class="wallet-history">
+    <h3>تراکنش‌های کیف پول</h3>
+    <p class="muted">موجودی فقط از عملیات معتبر سرور تغییر می‌کند. شارژ و برداشت بعداً فعال می‌شود.</p>
+    <div id="walletTransactions" class="wallet-transactions"><div class="muted">در حال دریافت تراکنش‌ها…</div></div>
   </div>
   <div class="profile-edit">
     <label for="profileEditName">نام نمایشی</label>
@@ -950,8 +966,38 @@ $('showRegister').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '
 $('backToLogin').addEventListener('click',showLoginForm);
 
 const BAAS_URL='https://yftgharrysxlgo6l0y6h.baas.arianet.app';
+let currentWalletData=null,onlineWalletSettledRoom=null;
 const BAAS_ANON_KEY='eyJhbGciOiJFUzI1NiIsImtpZCI6ImtfMDY1MGE4YTE4MjIwYjBlNyIsInR5cCI6IkpXVCJ9.eyJleHAiOjIxMTM2ODQwNTMsImlhdCI6MTc5ODMyNDA1MywiaXNzIjoiaHR0cHM6Ly95ZnRnaGFycnlzeGxnbzZsMHk2aC5iYWFzLmFyaWFuZXQuYXBwL2F1dGgvdjEiLCJyZWYiOiJ5ZnRnaGFycnlzeGxnbzZsMHk2aCIsInJvbGUiOiJhbm9uIn0.uShUBGsgKeFGVPoO4H6fMNI75KEo9K6DHhwv6YwIKIigJirWH6yo_k1g1inqS-KicELrwfbbUsRMvxn4FI-2mw';
 
+function refreshWalletData(){
+  return onlineRpc('get_my_wallet',{}).then(data=>{
+    currentWalletData=data||{balance:0,transactions:[]};
+    if(currentProfile)currentProfile.wallet_balance=Number(currentWalletData.balance||0);
+    if(!$('profilePanel').classList.contains('hidden'))renderPlayerProfile();
+    return currentWalletData;
+  });
+}
+function renderWalletTransactions(){
+  const host=$('walletTransactions');
+  if(!host)return;
+  host.innerHTML='';
+  const rows=currentWalletData?.transactions||[];
+  if(!rows.length){
+    const empty=document.createElement('div');empty.className='muted';empty.textContent='هنوز تراکنشی ثبت نشده است.';host.appendChild(empty);return;
+  }
+  const labels={entry_fee:'ورودی مسابقه',refund:'بازگشت ورودی',prize:'جایزه مسابقه',site_share:'سهم سایت',rounding_remainder:'باقی‌مانده تقسیم جایزه'};
+  rows.forEach(tx=>{
+    const row=document.createElement('div');row.className='wallet-transaction';
+    const details=document.createElement('div');details.className='wallet-transaction-details';
+    const title=document.createElement('strong');title.textContent=labels[tx.transaction_type]||'تراکنش کیف پول';
+    const note=document.createElement('small');note.textContent=(tx.room_code?'میز '+tx.room_code+' · ':'')+(tx.description||'');
+    details.append(title,note);
+    const amount=document.createElement('b'),value=Number(tx.amount||0);
+    amount.className=value>=0?'wallet-credit':'wallet-debit';
+    amount.textContent=(value>0?'+':'')+value.toLocaleString('fa-IR')+' تومان';
+    row.append(details,amount);host.appendChild(row);
+  });
+}
 function renderPlayerProfile(){
   if(!currentProfile)return false;
   const p=currentProfile;
@@ -964,7 +1010,8 @@ function renderPlayerProfile(){
   $('profileGames').textContent=games.toLocaleString('fa-IR');
   $('profileWins').textContent=wins.toLocaleString('fa-IR');
   $('profileRate').textContent=(games?Math.round(wins*100/games):0).toLocaleString('fa-IR')+'٪';
-  $('profileWallet').textContent=Number(p.wallet_balance||0).toLocaleString('fa-IR');
+  $('profileWallet').textContent=Number(currentWalletData?.balance??p.wallet_balance??0).toLocaleString('fa-IR');
+  renderWalletTransactions();
   $('profileEditName').value=name;
   return true;
 }
@@ -979,6 +1026,7 @@ function showPlayerProfile(){
   $('setup').classList.add('hidden');
   $('game').classList.add('hidden');
   $('profilePanel').classList.remove('hidden');
+  refreshWalletData().catch(error=>{console.warn('Wallet load failed',error);$('walletTransactions').textContent='تاریخچه کیف پول فعلاً بارگذاری نشد.';});
 }
 const menuToggle=$('menuToggle'),sideDrawer=$('sideDrawer'),drawerBackdrop=$('drawerBackdrop');
 function setDrawer(open){
@@ -1043,13 +1091,11 @@ $('saveProfileBtn').addEventListener('click',async()=>{
   try{
     const response=await fetch(BAAS_URL+'/rest/v1/profiles?id=eq.'+encodeURIComponent(currentUser.id),{
       method:'PATCH',
-      headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+currentSession.access_token,'Content-Type':'application/json','Prefer':'return=representation'},
+      headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+currentSession.access_token,'Content-Type':'application/json','Prefer':'return=minimal'},
       body:JSON.stringify({username})
     });
-    const data=await response.json().catch(()=>[]);
-    if(!response.ok)throw new Error(data.message||data.details||'ذخیره نام انجام نشد.');
-    if(Array.isArray(data)&&data[0])currentProfile=data[0];
-    else currentProfile={...currentProfile,username};
+    if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.message||data.details||'ذخیره نام انجام نشد.');}
+    currentProfile={...currentProfile,username};
     $('nickname').value=username;
     renderPlayerProfile();
     $('profileMessage').textContent='نام نمایشی ذخیره شد.';
@@ -1089,10 +1135,12 @@ async function openPlayerSession(session){
   currentUser=user;
   let profile=null;
   try{
-    const response=await fetch(BAAS_URL+'/rest/v1/profiles?select=player_id,username,avatar_url,created_at,games_count,wins_count,wallet_balance&id=eq.'+encodeURIComponent(user.id),{headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+session.access_token}});
+    const response=await fetch(BAAS_URL+'/rest/v1/profiles?select=player_id,username,avatar_url,created_at,games_count,wins_count&id=eq.'+encodeURIComponent(user.id),{headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+session.access_token}});
     if(response.ok){const rows=await response.json();profile=rows[0]||null;}
   }catch(error){console.warn('Profile fetch failed',error);}
   currentProfile=profile;
+  currentWalletData=null;
+  if(profile){try{await refreshWalletData();}catch(error){console.warn('Wallet load failed',error);}}
   const playerName=profile?.username||user.user_metadata?.display_name||'بازیکن';
   $('nickname').value=playerName;
   $('loginScreen').classList.add('hidden');
@@ -1158,7 +1206,9 @@ function onlineRpc(name,args={}){
         number_not_called:'این عدد هنوز خوانده نشده است.',
         mark_window_expired:'مهلت ۳۰ ثانیه‌ای این عدد تمام شده است.',
         number_not_on_your_card:'این عدد روی کارت تو نیست.',
-        room_membership_required:'عضویت تو در این میز تأیید نشد.'
+        room_membership_required:'عضویت تو در این میز تأیید نشد.',
+        insufficient_funds:'موجودی کیف پول برای پرداخت ورودی کافی نیست.',
+        wallet_admin_missing:'حساب ادمین با شناسه ۱۰۰۰۰۰۱ پیدا نشد؛ شروع مسابقه ممکن نیست.'
       };
       throw new Error(map[code]||code||'ارتباط با سرور انجام نشد.');
     }
@@ -1204,6 +1254,7 @@ function onlineApplyBroadcast(event){
   if(p.table==='daberna_rooms'){
     if(p.op==='DELETE'){onlinePoll();return;}
     Object.assign(onlineState.room,p.data||{});
+    if(p.data?.status==='finished'){onlinePoll();return;}
   }else if(p.table==='daberna_room_members'){
     if(p.op==='DELETE'){
       onlineState.members=onlineState.members.filter(m=>m.user_id!==p.id);
@@ -1315,6 +1366,7 @@ async function deleteMyOnlineRoom(button){
   button.disabled=true;
   try{
     await onlineRpc('delete_daberna_room',{p_room_id:onlineMyRoom.room_id});
+    try{await refreshWalletData();}catch(error){console.warn('Wallet refresh failed',error);}
     if(String(onlineRoomId)===String(onlineMyRoom.room_id)){
       clearInterval(onlinePollTimer);onlinePollTimer=null;
       if(onlineClient&&onlineChannel)onlineClient.removeChannel(onlineChannel).catch(()=>{});
@@ -1348,7 +1400,8 @@ async function createOnlineRoom(){
     $('onlineBackBtn').classList.remove('hidden');
     $('onlineRoomActions').classList.add('hidden');$('onlineManageRoomBtn').classList.add('hidden');
     $('onlineRoomInfo').classList.add('hidden');$('onlinePlayersTitle').classList.add('hidden');
-    $('onlineLobbyStatus').textContent='میز '+result.code+' ساخته شد و به تالار اضافه شد.';
+    $('onlineLobbyStatus').textContent='میز '+result.code+' ساخته شد و ورودی از کیف پول کسر شد.';
+    try{await refreshWalletData();}catch(error){console.warn('Wallet refresh failed',error);}
     await refreshOnlineHall();
     clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=setInterval(refreshOnlineHall,10000);
   }catch(e){$('roomCreateStatus').textContent=e.message||'ساخت میز ناموفق بود.';}
@@ -1382,11 +1435,12 @@ async function joinOnlineRoom(rawCode='',button=null){
   try{
     const result=await onlineRpc('join_daberna_room',{p_code:code,p_card:makeCard()});
     onlineRoomId=result.room_id;onlineRoomCode=result.code;
+    try{await refreshWalletData();}catch(error){console.warn('Wallet refresh failed',error);}
     $('onlineBackBtn').classList.add('hidden');
     $('onlineRoomActions').classList.remove('hidden');
     $('onlineRoomInfo').classList.remove('hidden');$('onlinePlayersTitle').classList.remove('hidden');
     $('onlineManageRoomBtn').classList.add('hidden');
-    $('onlineLobbyStatus').textContent='به میز پیوستی؛ منتظر شروع میزبان بمان.';
+    $('onlineLobbyStatus').textContent=result.already_joined?'قبلاً عضو این میز شده بودی.':'به میز پیوستی؛ ورودی از کیف پول کسر شد. منتظر شروع میزبان بمان.';
     onlineConnectRealtime();
   }catch(e){$('hallDirectory').classList.remove('hidden');$('onlineLobbyStatus').textContent=e.message||'پیوستن به میز انجام نشد.';}
   finally{if(b)b.disabled=false;}
@@ -1408,7 +1462,7 @@ function renderOnlineState(state){
   }
 }
 function renderOnlineGame(state){
-  const room=state.room,members=state.members||[],calls=state.calls||[];
+  const room=state.room,members=state.members||[],calls=state.calls||[],winners=state.winners||[];
   const me=members.find(m=>m.user_id===currentUser.id);
   if(!me)return;
   $('onlineRoundLabel').textContent=fa(members.length)+' / ۲۰ بازیکن';
@@ -1418,11 +1472,19 @@ function renderOnlineGame(state){
   $('onlineMyCard').innerHTML='<div class="player-card"><div class="card-head"><span>کارت اختصاصی شما</span><span>۱۵ عدد</span></div><div class="card-grid">'+me.card.flat().map(n=>n===null?'<div class="cell empty"></div>':'<div class="cell '+(me.marks.includes(Number(n))?'marked':called.includes(Number(n))?'selectable':'')+'" data-online-number="'+n+'">'+fa(n)+'</div>').join('')+'</div></div>';
   const recent=called.slice(-5).reverse();
   $('onlineCalledBalls').innerHTML=Array.from({length:5},(_,i)=>recent[i]===undefined?'<span class="ball-placeholder"></span>':'<span class="ball '+(i===0?'latest':'')+'">'+fa(recent[i])+'</span>').join('');
-  const winner=members.find(m=>m.user_id===room.winner_id);
-  if(room.status==='finished'&&winner)playOnlineWinnerAudio(room,winner);
-  $('onlineWinner').classList.toggle('hidden',!winner);
-  if(winner){$('onlineWinner').textContent='';const winnerLabel=document.createElement('b');winnerLabel.textContent='🏆 '+winner.username+' برنده شد!';$('onlineWinner').appendChild(winnerLabel);}
-  $('onlineGameStatus').textContent=room.status==='finished'?(winner?'مسابقه تمام شد.':'مسابقه پایان یافت.'):'عدد خوانده‌شده را در کارت خودت علامت بزن؛ بعد از ۳۰ ثانیه فقط همان عدد خودکار ثبت می‌شود.';
+  const firstWinnerId=winners[0]?.user_id||room.winner_id;
+  const firstWinner=members.find(m=>m.user_id===firstWinnerId);
+  if(room.status==='finished'&&firstWinner)playOnlineWinnerAudio(room,firstWinner);
+  if(room.status==='finished'&&onlineWalletSettledRoom!==room.id){onlineWalletSettledRoom=room.id;refreshWalletData().catch(error=>console.warn('Wallet settlement refresh failed',error));}
+  $('onlineWinner').classList.toggle('hidden',!winners.length&&!firstWinner);
+  if(winners.length){
+    $('onlineWinner').textContent='';
+    const title=document.createElement('b');title.textContent='🏆 برندگان مسابقه';$('onlineWinner').appendChild(title);
+    winners.forEach(w=>{const line=document.createElement('div');line.style.marginTop='7px';line.textContent=w.username+' · '+Number(w.prize_amount||0).toLocaleString('fa-IR')+' تومان';$('onlineWinner').appendChild(line);});
+  }else if(firstWinner){
+    $('onlineWinner').textContent='';const winnerLabel=document.createElement('b');winnerLabel.textContent='🏆 '+firstWinner.username+' برنده شد!';$('onlineWinner').appendChild(winnerLabel);
+  }
+  $('onlineGameStatus').textContent=room.status==='finished'?(winners.length?'مسابقه تمام شد؛ سهم برندگان به کیف پولشان واریز شد.':firstWinner?'مسابقه تمام شد.':'مسابقه پایان یافت.'):'عدد خوانده‌شده را در کارت خودت علامت بزن؛ سرور پس از پایان مهلت ۳۰ ثانیه‌ای همان عدد، برندگان هم‌زمان را ثبت می‌کند.';
   calls.forEach(c=>{const n=Number(c.number);if(!onlineSeenCalls.has(n)){onlineSeenCalls.add(n);if(onlineSeenCalls.size===1||Date.now()-new Date(c.called_at).getTime()<2500)announceNumber(n);}});
 }
 async function onlinePoll(){
@@ -1437,7 +1499,7 @@ async function onlinePoll(){
 }
 async function startOnlineRoom(){
   const b=$('onlineStartBtn');b.disabled=true;
-  try{await onlineRpc('start_daberna_room',{p_room_id:onlineRoomId});await prepareNumberAudio();await onlinePoll();}
+  try{await onlineRpc('start_daberna_room',{p_room_id:onlineRoomId});try{await refreshWalletData();}catch(error){console.warn('Wallet refresh failed',error);}await prepareNumberAudio();await onlinePoll();}
   catch(e){$('onlineLobbyStatus').textContent=e.message||'شروع بازی ناموفق بود.';}
   finally{b.disabled=false;}
 }
@@ -1453,6 +1515,7 @@ async function leaveOnlineRoom(){
   const b=$('onlineLeaveBtn');if(b)b.disabled=true;
   try{
     await onlineRpc('leave_daberna_room',{p_room_id:onlineRoomId});
+    try{await refreshWalletData();}catch(error){console.warn('Wallet refresh failed',error);}
     clearInterval(onlinePollTimer);onlinePollTimer=null;onlineRoomId=null;
     clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;$('onlineLobby').classList.add('hidden');$('onlineGame').classList.add('hidden');$('homeLobby').classList.remove('hidden');
   }catch(e){$('onlineLobbyStatus').textContent=e.message||'خروج از میز انجام نشد.';}
