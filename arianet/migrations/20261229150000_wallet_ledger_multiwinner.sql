@@ -45,27 +45,23 @@ CREATE POLICY "Room members can read room winners"
 REVOKE ALL ON public.daberna_room_winners FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.daberna_room_winners TO authenticated;
 
--- Profiles are private: authenticated users can read only their own row.
--- Remove any older permissive SELECT/ALL policies so they cannot OR-bypass this rule.
+-- Keep public player-card fields readable by authenticated users, but never
+-- grant direct SELECT on wallet_balance. Wallet amounts are exposed only by
+-- get_my_wallet(), which checks auth.uid().
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-DO $profile_policy$
-DECLARE v_policy record;
-BEGIN
-  FOR v_policy IN
-    SELECT policyname FROM pg_policies
-    WHERE schemaname='public' AND tablename='profiles'
-  LOOP
-    EXECUTE format('DROP POLICY %I ON public.profiles',v_policy.policyname);
-  END LOOP;
-END
-$profile_policy$;
-CREATE POLICY "Users can view their own profile"
-  ON public.profiles FOR SELECT TO authenticated USING (auth.uid() = id);
+
+DROP POLICY IF EXISTS "Authenticated users can view player profiles" ON public.profiles;
+CREATE POLICY "Authenticated users can view player profiles"
+  ON public.profiles FOR SELECT TO authenticated USING (true);
+
+DROP POLICY IF EXISTS "Players can update their own profile" ON public.profiles;
 CREATE POLICY "Players can update their own profile"
   ON public.profiles FOR UPDATE TO authenticated
   USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+
 REVOKE ALL ON public.profiles FROM PUBLIC, anon, authenticated;
-GRANT SELECT ON public.profiles TO authenticated;
+GRANT SELECT (id, username, avatar_url, created_at, games_count, wins_count, player_id)
+  ON public.profiles TO authenticated;
 GRANT UPDATE (username) ON public.profiles TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.wallet_post_transaction(
