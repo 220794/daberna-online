@@ -515,6 +515,16 @@ BEGIN
     RETURN jsonb_build_object('processed',false,'reason','stale_schedule');
   END IF;
   IF v_room.worker_wake_at>v_now THEN
+    -- The edge worker waits at most eight seconds per invocation. If the true
+    -- deadline is farther away, schedule a seven-second heartbeat so another
+    -- webhook invocation continues the wait instead of leaving the room asleep.
+    IF v_room.worker_wake_at>v_now+interval '8 seconds' THEN
+      v_next_wake_at:=v_now+interval '7 seconds';
+      UPDATE public.daberna_rooms SET worker_wake_at=v_next_wake_at
+      WHERE id=p_room_id AND status='playing';
+      RETURN jsonb_build_object('processed',false,'rescheduled',true,'wait_ms',7000,
+        'next_draw_at',v_room.next_draw_at,'worker_wake_at',v_next_wake_at);
+    END IF;
     RETURN jsonb_build_object('processed',false,
       'wait_ms',greatest(0,ceil(extract(epoch FROM(v_room.worker_wake_at-v_now))*1000)::integer),
       'next_draw_at',v_room.next_draw_at,'worker_wake_at',v_room.worker_wake_at);
