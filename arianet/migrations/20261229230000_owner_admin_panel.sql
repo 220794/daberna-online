@@ -86,6 +86,7 @@ DECLARE s public.daberna_admin_settings%rowtype; n integer;
 BEGIN
   SELECT * INTO s FROM public.daberna_admin_settings WHERE singleton=true;
   IF NOT FOUND THEN RAISE EXCEPTION 'admin_settings_missing'; END IF;
+  PERFORM pg_advisory_xact_lock(716205291);
   IF NEW.entry_fee <> 0 AND NOT (NEW.entry_fee = ANY(s.entry_fee_options)) THEN
     RAISE EXCEPTION 'entry_fee_disabled';
   END IF;
