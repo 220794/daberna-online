@@ -599,16 +599,16 @@ footer{padding-top:18px;color:#e7d5b5}
 </style>
 
 <style>
-/* Compact, responsive hall-room information tiles */
-.hall-room-details{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;min-width:0}
-.hall-room-details>div{min-width:0;width:100%;padding:9px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;overflow:hidden}
-.hall-room-details b{display:block;width:100%;min-width:0;font-size:clamp(10px,3vw,13px);line-height:1.4;white-space:normal;overflow-wrap:anywhere;word-break:normal}
-.hall-room-details small{display:block;width:100%;min-width:0;margin:0;font-size:clamp(8px,2.4vw,10px);line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+/* Three compact horizontal info tiles in each hall room */
+.hall-room-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;min-width:0}
+.hall-room-details>div{min-width:0;width:100%;padding:9px 5px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;overflow:hidden;white-space:normal}
+.hall-room-details b{display:inline-block;width:auto;min-width:0;font-size:clamp(10px,3vw,13px);line-height:1.4;white-space:nowrap;overflow-wrap:normal}
+.hall-room-details small{display:inline-block;width:auto;min-width:0;margin:0;font-size:clamp(8px,2.4vw,10px);line-height:1.4;white-space:normal;overflow-wrap:anywhere;text-align:right}
 @media(max-width:420px){
   .hall-room-details{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-  .hall-room-details>div{padding:8px 3px;border-radius:10px}
-  .hall-room-details b{font-size:11px}
-  .hall-room-details small{font-size:9px;line-height:1.45}
+  .hall-room-details>div{padding:8px 3px;border-radius:10px;gap:3px}
+  .hall-room-details b{font-size:10px}
+  .hall-room-details small{font-size:8px;line-height:1.35}
 }
 </style>
 
