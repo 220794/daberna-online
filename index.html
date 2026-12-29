@@ -920,6 +920,38 @@ footer{padding-top:18px;color:#e7d5b5}
 .admin-muted{font-size:11px;color:#84796d;line-height:1.8}
 @media(max-width:520px){.admin-screen{margin:10px 7px;padding:12px}.admin-head h2{font-size:17px}.admin-stat b{font-size:16px}}
 </style>
+
+<style>
+/* Compact 90-number board: constrain the whole panel, not only the grid. */
+#game .draw-layout .number-board-wrap,
+#onlineGame .draw-layout .number-board-wrap{
+  width:190px!important;
+  max-width:100%!important;
+  flex:0 0 190px!important;
+  margin:0 auto!important;
+  padding:7px!important;
+}
+#game .number-board,
+#onlineGame .number-board{
+  width:100%!important;
+  max-width:100%!important;
+  gap:2px!important;
+}
+#game .board-cell,
+#onlineGame .board-cell{
+  font-size:7px!important;
+  border-radius:3px!important;
+}
+@media(max-width:600px){
+  #game .draw-layout .number-board-wrap,
+  #onlineGame .draw-layout .number-board-wrap{
+    width:170px!important;
+    flex-basis:170px!important;
+    padding:6px!important;
+  }
+}
+</style>
+
 </head>
 <body>
 <header><div class="brand">CAFE RASHEN</div><div class="logo daberna-title"><span class="daberna-card-mark" aria-hidden="true"><span>د</span><small>۹</small></span><span>دبرنا</span></div><div class="subtitle">میز خصوصی آنلاین · حداکثر ۴۰ بازیکن</div></header>
