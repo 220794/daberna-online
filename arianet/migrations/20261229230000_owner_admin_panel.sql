@@ -8,16 +8,10 @@ ALTER TABLE public.profiles
 
 -- Remove broad profile UPDATE grants; restore only harmless self-service fields.
 REVOKE UPDATE ON public.profiles FROM PUBLIC, anon, authenticated;
+REVOKE UPDATE (wallet_balance, player_id, games_count, wins_count,
+  is_suspended, suspended_until, suspension_reason)
+  ON public.profiles FROM PUBLIC, anon, authenticated;
 GRANT UPDATE (username, avatar_url) ON public.profiles TO authenticated;
-
-ALTER TABLE public.wallet_transactions
-  DROP CONSTRAINT IF EXISTS wallet_transactions_transaction_type_check;
-ALTER TABLE public.wallet_transactions
-  ADD CONSTRAINT wallet_transactions_transaction_type_check
-  CHECK (transaction_type IN (
-    'entry_fee','entry_refund','prize','site_revenue',
-    'test_credit','test_debit','admin_credit','admin_debit'
-  ));
 
 CREATE TABLE IF NOT EXISTS public.daberna_admin_settings (
   singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
@@ -334,7 +328,7 @@ BEGIN
       jsonb_build_object('room_code',v_room.code,'refunds',v_refunds));
     RETURN jsonb_build_object('ok',true,'refunds',v_refunds);
   END IF;
-  IF v_room.status='playing' THEN RAISE EXCEPTION 'stop_before_delete'; END IF;
+  IF v_room.status<>'waiting' THEN RAISE EXCEPTION 'only_waiting_room_can_be_deleted'; END IF;
   FOR m IN SELECT user_id,entry_id,entry_fee_paid FROM public.daberna_room_members
     WHERE room_id=p_room_id ORDER BY user_id FOR UPDATE
   LOOP
