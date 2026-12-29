@@ -854,6 +854,37 @@ footer{padding-top:18px;color:#e7d5b5}
  #game .cell.marked,#onlineGame .cell.marked{border-bottom-width:2px!important}
 }
 
+
+/* Fine alignment requested after card preview */
+#game .player-card:after,#onlineGame .player-card:after{
+ top:1px!important;
+ right:12px!important;
+ transform:translateY(-1px);
+}
+#game .card-head span:last-child,#onlineGame .card-head span:last-child{
+ background:linear-gradient(145deg,#fffaf0,#f2e7d1)!important;
+ border:1px solid #e5d6b9!important;
+ border-bottom:1px solid #d9c6a1!important;
+ color:#a18b68!important;
+ box-shadow:inset 0 1px #fff,0 1px 2px #805b1310!important;
+}
+#game .number-board,#onlineGame .number-board{
+ max-width:280px!important;
+ gap:3px!important;
+}
+#game .number-board-wrap,#onlineGame .number-board-wrap{
+ padding:9px!important;
+}
+#game .board-cell,#onlineGame .board-cell{
+ border-radius:5px!important;
+ font-size:clamp(7px,1.15vw,9px)!important;
+}
+@media(max-width:600px){
+ #game .number-board,#onlineGame .number-board{max-width:280px!important;gap:2px!important}
+ #game .number-board-wrap,#onlineGame .number-board-wrap{padding:8px!important}
+ #game .board-cell,#onlineGame .board-cell{font-size:7px!important;border-radius:3px!important}
+}
+
 </style>
 <style>
 .wallet-history{margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfaf6}
