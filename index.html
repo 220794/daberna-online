@@ -597,6 +597,21 @@ footer{padding-top:18px;color:#e7d5b5}
 .wallet-transaction strong{white-space:nowrap;font-size:12px}
 .wallet-transaction .positive{color:#18734d}.wallet-transaction .negative{color:#a34825}
 </style>
+
+<style>
+/* Compact, responsive hall-room information tiles */
+.hall-room-details{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;min-width:0}
+.hall-room-details>div{min-width:0;width:100%;padding:9px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;overflow:hidden}
+.hall-room-details b{display:block;width:100%;min-width:0;font-size:clamp(10px,3vw,13px);line-height:1.4;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.hall-room-details small{display:block;width:100%;min-width:0;margin:0;font-size:clamp(8px,2.4vw,10px);line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:420px){
+  .hall-room-details{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .hall-room-details>div{padding:8px 3px;border-radius:10px}
+  .hall-room-details b{font-size:11px}
+  .hall-room-details small{font-size:9px;line-height:1.45}
+}
+</style>
+
 </head>
 <body>
 <header><div class="brand">CAFE RASHEN</div><div class="logo daberna-title"><span class="daberna-card-mark" aria-hidden="true"><span>د</span><small>۹</small></span><span>دبرنا</span></div><div class="subtitle">میز خصوصی آنلاین · حداکثر ۴۰ بازیکن</div></header>
