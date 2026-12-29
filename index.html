@@ -1136,7 +1136,7 @@ $('walletTopupForm')?.addEventListener('submit',async e=>{
   try{
     const amount=Number(topupAsciiDigits($('topupAmount').value).replace(/[\s,٬]/g,''));
     const last4=topupAsciiDigits($('topupSourceLast4').value).replace(/\D/g,'');
-    const reference=$('topupReference').value.trim();
+    const reference=topupAsciiDigits($('topupReference').value).trim();
     if(!Number.isInteger(amount)||amount<500000||amount>10000000)throw new Error('مبلغ باید بین ۵۰۰٬۰۰۰ تا ۱۰٬۰۰۰٬۰۰۰ تومان باشد.');
     if(!/^\d{4}$/.test(last4))throw new Error('چهار رقم آخر کارت مبدأ را درست وارد کن.');
     if(reference.length<4||reference.length>100)throw new Error('شماره پیگیری باید بین ۴ تا ۱۰۰ نویسه باشد.');
@@ -1782,7 +1782,7 @@ $('adminContent').addEventListener('click',async e=>{
 
   if(b.id==='adminRefreshTopups'){adminLoad('topups');return;}
   if(b.id==='adminSaveTopupDestination'){
-   const card=$('adminTopupCard').value.replace(/\D/g,''),name=$('adminTopupName').value.trim();
+   const card=topupAsciiDigits($('adminTopupCard').value).replace(/\D/g,''),name=$('adminTopupName').value.trim();
    if(!/^\d{16}$/.test(card)||!name)throw new Error('شماره کارت ۱۶ رقمی و نام صاحب کارت را وارد کن.');
    await adminRpc('daberna_admin_set_topup_destination',{p_destination_card:card,p_destination_name:name});
    adminStatus('اطلاعات کارت مقصد ذخیره شد.');adminLoad('topups');return;
