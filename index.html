@@ -1423,6 +1423,7 @@ function renderOnlineGame(state){
   $('onlineWinner').classList.toggle('hidden',!winner);
   if(winner){$('onlineWinner').textContent='';const winnerLabel=document.createElement('b');winnerLabel.textContent='🏆 '+winner.username+' برنده شد!';$('onlineWinner').appendChild(winnerLabel);}
   $('onlineGameStatus').textContent=room.status==='finished'?(winner?'مسابقه تمام شد.':'مسابقه پایان یافت.'):'عدد خوانده‌شده را در کارت خودت علامت بزن؛ بعد از ۳۰ ثانیه فقط همان عدد خودکار ثبت می‌شود.';
+  $('onlineGameLeaveBtn').textContent=room.status==='finished'?'بازگشت به صفحه اصلی':'بازگشت به میز';
   calls.forEach(c=>{const n=Number(c.number);if(!onlineSeenCalls.has(n)){onlineSeenCalls.add(n);if(onlineSeenCalls.size===1||Date.now()-new Date(c.called_at).getTime()<2500)announceNumber(n);}});
 }
 async function onlinePoll(){
@@ -1488,7 +1489,7 @@ $('onlineManageRoomBtn').addEventListener('click',openRoomCreateScreen);
 $('onlineStartBtn').addEventListener('click',startOnlineRoom);
 $('onlineLeaveBtn').addEventListener('click',leaveOnlineRoom);
 $('onlineReturnGameBtn').addEventListener('click',()=>{$('onlineLobby').classList.add('hidden');$('onlineGame').classList.remove('hidden');});
-$('onlineGameLeaveBtn').addEventListener('click',()=>{$('onlineGame').classList.add('hidden');$('onlineLobby').classList.remove('hidden');});
+$('onlineGameLeaveBtn').addEventListener('click',()=>{if(onlineState?.room?.status==='finished'){clearInterval(onlinePollTimer);onlinePollTimer=null;clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;clearTimeout(onlineDrawTimeout);onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();if(onlineClient&&onlineChannel)onlineClient.removeChannel(onlineChannel).catch(()=>{});onlineChannel=null;onlineRoomId=null;onlineRoomCode='';onlineState=null;onlineSeenCalls.clear();$('onlineGame').classList.add('hidden');$('onlineLobby').classList.add('hidden');$('homeLobby').classList.remove('hidden');}else{$('onlineGame').classList.add('hidden');$('onlineLobby').classList.remove('hidden');}});
 $('copyRoomCodeBtn').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(onlineRoomCode);$('onlineLobbyStatus').textContent='کد میز کپی شد.';}
   catch(e){$('onlineLobbyStatus').textContent='کد میز: '+onlineRoomCode+' (آن را دستی کپی کن).';}
