@@ -11,3 +11,8 @@ disable_signup = false
 
 [functions.daberna-worker]
 verify_jwt = false
+
+[storage.buckets.daberna-topup-receipts]
+public = false
+file_size_limit = 5242880
+allowed_mime_types = ["image/jpeg", "image/png", "application/pdf"]
