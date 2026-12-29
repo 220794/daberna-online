@@ -155,9 +155,13 @@ GRANT EXECUTE ON FUNCTION public.get_my_wallet() TO authenticated;
 
 -- Rooms created before wallet enforcement were never charged. Keep waiting rooms free
 -- rather than blocking users or issuing refunds for fees that were never collected.
-UPDATE public.daberna_rooms
+UPDATE public.daberna_rooms r
 SET entry_fee = 0
-WHERE status IN ('waiting','playing') AND entry_fee > 0;
+WHERE r.status IN ('waiting','playing') AND r.entry_fee > 0
+  AND NOT EXISTS (
+    SELECT 1 FROM public.daberna_room_members m
+    WHERE m.room_id=r.id AND m.entry_fee_paid
+  );
 UPDATE public.daberna_room_members m
 SET entry_fee_paid = true
 FROM public.daberna_rooms r
