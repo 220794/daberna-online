@@ -471,6 +471,15 @@ $$;
 REVOKE ALL ON FUNCTION public.get_daberna_room_state(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_daberna_room_state(uuid) TO authenticated;
 
+-- The Edge Worker authenticates to PostgREST with the anon key. Its claim RPC
+-- independently validates the same private worker token before returning a claim.
+REVOKE ALL ON FUNCTION public.daberna_worker_claim(
+  uuid,timestamptz,timestamptz,text
+) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.daberna_worker_claim(
+  uuid,timestamptz,timestamptz,text
+) TO anon;
+
 -- The worker processes each call only after its own 30-second deadline. It marks
 -- that number for everyone at once, then settles every newly-complete card in one batch.
 CREATE OR REPLACE FUNCTION public.daberna_worker_tick(
