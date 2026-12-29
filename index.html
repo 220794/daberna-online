@@ -1250,17 +1250,21 @@ function renderOnlineHall(){
   const mine=onlineMyRoom;
   $('myRoomCard').classList.add('hidden');
   $('myRoomCard').innerHTML='';
-  const rooms=onlineHallRooms.filter(room=>(!mine||String(room.room_id)!==String(mine.room_id))&&(!query||String(room.code).includes(query)));
+  const rooms=onlineHallRooms.filter(room=>!query||normalizeHallCode(room.code).includes(query));
   $('hallRoomCount').textContent=fa(rooms.length)+' میز فعال';
   if(!rooms.length){
-    $('hallRooms').innerHTML='<div class="hall-empty"><b>'+(query?'میزی با این شماره پیدا نشد':'هنوز میز دیگری ساخته نشده است')+'</b>'+(query?'شماره را بررسی کن یا فهرست را تازه‌سازی کن.':'اولین میز را بساز و دوستانت را دعوت کن.')+'</div>';
+    $('hallRooms').innerHTML='<div class="hall-empty"><b>'+(query?'میزی با این شماره پیدا نشد':'هنوز میزی ساخته نشده است')+'</b>'+(query?'شماره را بررسی کن یا فهرست را تازه‌سازی کن.':'اولین میز را بساز و دوستانت را دعوت کن.')+'</div>';
     return;
   }
   $('hallRooms').innerHTML=rooms.map(room=>{
-    const code=String(room.code||'').replace(/[^0-9]/g,'');
+    const code=normalizeHallCode(room.code);
+    const isMine=!!mine?.room_id&&String(room.room_id)===String(mine.room_id);
     const count=Number(room.players_count)||0,remaining=Math.max(0,Number(room.remaining)||0),fee=Number(room.entry_fee)||0;
     const feeLabel=fee>0?fa(fee.toLocaleString('en-US'))+' تومان':'رایگان';
-    return '<article class="hall-room"><div class="hall-room-top"><span class="hall-room-code">میز '+fa(code)+'</span><span class="hall-room-status">آماده پیوستن</span></div><div class="hall-room-details"><div><b>'+fa(count)+' نفر</b><small>بازیکنان واردشده</small></div><div><b>'+fa(remaining)+' نفر</b><small>ظرفیت باقی‌مانده</small></div><div><b>'+feeLabel+'</b><small>مبلغ ورودی</small></div></div><button class="hall-join-button" type="button" data-join-room="'+code+'">پیوستن به میز</button></article>';
+    const action=isMine
+      ? '<button class="hall-join-button" type="button" data-open-host-room="'+String(room.room_id)+'" data-room-code="'+code+'">ورود به میز من</button><button class="hall-delete-button" type="button" data-delete-my-room>حذف میز</button>'
+      : '<button class="hall-join-button" type="button" data-join-room="'+code+'">پیوستن به میز</button>';
+    return '<article class="hall-room"><div class="hall-room-top"><span class="hall-room-code">میز '+fa(code)+'</span><span class="hall-room-status">'+(isMine?'میز شما · میزبان':'آماده پیوستن')+'</span></div><div class="hall-room-details"><div><b>'+fa(count)+' نفر</b><small>بازیکنان واردشده</small></div><div><b>'+fa(remaining)+' نفر</b><small>ظرفیت باقی‌مانده</small></div><div><b>'+feeLabel+'</b><small>مبلغ ورودی</small></div></div>'+action+'</article>';
   }).join('');
 }
 async function refreshOnlineHall(){
@@ -1353,6 +1357,18 @@ function selectOnlineEntryFee(value){
     btn.classList.toggle('selected',active);btn.setAttribute('aria-pressed',String(active));
   });
 }
+function openHostRoomFromHall(roomId,code){
+  const room=onlineMyRoom;
+  if(!room?.room_id||String(room.room_id)!==String(roomId))return;
+  clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;
+  onlineRoomId=room.room_id;onlineRoomCode=String(code||room.code||'');
+  $('hallDirectory').classList.add('hidden');$('roomCreateScreen').classList.add('hidden');
+  $('onlineBackBtn').classList.add('hidden');
+  $('onlineRoomActions').classList.remove('hidden');$('onlineManageRoomBtn').classList.remove('hidden');
+  $('onlineRoomInfo').classList.remove('hidden');$('onlinePlayersTitle').classList.remove('hidden');
+  $('onlineLobbyStatus').textContent='در حال ورود به میز '+onlineRoomCode+'...';
+  onlineConnectRealtime();
+}
 async function joinOnlineRoom(rawCode='',button=null){
   const b=button||$('hallSearchBtn');
   const code=normalizeHallCode(rawCode||$('joinRoomCode').value);
@@ -1443,7 +1459,14 @@ $('onlineBackBtn').addEventListener('click',()=>{clearInterval(onlineHallRefresh
 $('hallSearchBtn').addEventListener('click',()=>{renderOnlineHall();const code=normalizeHallCode($('joinRoomCode').value);if(code&&!/^[0-9]{5}$/.test(code))$('onlineLobbyStatus').textContent='کد میز باید دقیقاً ۵ رقم باشد.';else if(code&&onlineHallRooms.some(room=>String(room.code)===code))$('onlineLobbyStatus').textContent='میز پیدا شد؛ برای ورود روی «پیوستن به میز» بزن.';else if(code)$('onlineLobbyStatus').textContent='میز بازی با این شماره در فهرست میزهای آماده پیدا نشد.';});
 $('joinRoomCode').addEventListener('input',renderOnlineHall);
 $('hallRefreshBtn').addEventListener('click',refreshOnlineHall);
-$('hallRooms').addEventListener('click',e=>{const b=e.target.closest('[data-join-room]');if(!b)return;joinOnlineRoom(b.dataset.joinRoom,b);});
+$('hallRooms').addEventListener('click',e=>{
+  const host=e.target.closest('[data-open-host-room]');
+  if(host){openHostRoomFromHall(host.dataset.openHostRoom,host.dataset.roomCode);return;}
+  const del=e.target.closest('[data-delete-my-room]');
+  if(del){deleteMyOnlineRoom(del);return;}
+  const join=e.target.closest('[data-join-room]');
+  if(join)joinOnlineRoom(join.dataset.joinRoom,join);
+});
 $('myRoomCard').addEventListener('click',e=>{const b=e.target.closest('[data-delete-my-room]');if(b){onlineMyRoom=onlineMyRoom||null;deleteMyOnlineRoom(b);}});
 $('createRoomBtn').addEventListener('click',openRoomCreateScreen);
 $('confirmCreateRoomBtn').addEventListener('click',createOnlineRoom);
