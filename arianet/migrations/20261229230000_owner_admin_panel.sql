@@ -148,7 +148,9 @@ BEGIN
     SELECT jsonb_agg(to_jsonb(q) ORDER BY q.player_id)
     FROM (
       SELECT p.id,p.player_id,p.username,p.created_at,p.games_count,p.wins_count,
-        p.wallet_balance,p.is_suspended,p.suspended_until,p.suspension_reason
+        p.wallet_balance,
+        (p.is_suspended AND (p.suspended_until IS NULL OR p.suspended_until>now())) AS is_suspended,
+        p.suspended_until,p.suspension_reason
       FROM public.profiles p
       WHERE p_search IS NULL OR p.username ILIKE '%'||p_search||'%'
         OR p.player_id::text=p_search OR p.id::text=p_search
@@ -254,7 +256,7 @@ BEGIN
     RAISE EXCEPTION 'invalid_wallet_transaction';
   END IF;
 
-  IF p_type NOT IN (
+  IF p_type IS NULL OR p_type NOT IN (
     'entry_fee','entry_refund','prize','site_revenue',
     'test_credit','test_debit','admin_credit','admin_debit'
   ) THEN
@@ -315,7 +317,7 @@ AS $$
 DECLARE v_uid uuid; v_target uuid; v_type text; v_key text; v_balance numeric(12,2);
 BEGIN
   v_uid:=public.daberna_admin_require();
-  IF p_amount IS NULL OR p_amount=0 OR abs(p_amount)>1000000000 THEN RAISE EXCEPTION 'invalid_amount'; END IF;
+  IF p_amount IS NULL OR p_amount=0 OR p_amount<>trunc(p_amount) OR abs(p_amount)>1000000000 THEN RAISE EXCEPTION 'invalid_amount'; END IF;
   IF nullif(trim(p_reason),'') IS NULL THEN RAISE EXCEPTION 'reason_required'; END IF;
   SELECT id INTO v_target FROM public.profiles WHERE player_id=p_player_id FOR UPDATE;
   IF v_target IS NULL THEN RAISE EXCEPTION 'player_not_found'; END IF;
@@ -341,6 +343,7 @@ BEGIN
   IF v_target IS NULL THEN RAISE EXCEPTION 'player_not_found'; END IF;
   IF v_target=v_uid THEN RAISE EXCEPTION 'cannot_suspend_owner'; END IF;
   IF p_suspended AND nullif(trim(p_reason),'') IS NULL THEN RAISE EXCEPTION 'reason_required'; END IF;
+  IF p_suspended AND p_until IS NOT NULL AND p_until<=now() THEN RAISE EXCEPTION 'invalid_suspension_expiry'; END IF;
   UPDATE public.profiles SET is_suspended=p_suspended,
     suspended_until=CASE WHEN p_suspended THEN p_until ELSE NULL END,
     suspension_reason=CASE WHEN p_suspended THEN trim(p_reason) ELSE NULL END
