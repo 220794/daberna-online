@@ -728,3 +728,13 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.daberna_worker_tick(uuid,timestamptz,timestamptz,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.daberna_worker_tick(uuid,timestamptz,timestamptz,text) TO anon;
+
+
+-- Close the legacy one-argument room-creation overload, if an older deployment left it behind.
+DO $$
+BEGIN
+  IF to_regprocedure('public.create_daberna_room(jsonb)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.create_daberna_room(jsonb) FROM PUBLIC, anon, authenticated';
+  END IF;
+END;
+$$;
