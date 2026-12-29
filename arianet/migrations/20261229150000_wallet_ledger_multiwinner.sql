@@ -598,6 +598,30 @@ BEGIN
     END IF;
   END LOOP;
 
+  -- If all 90 calls have passed their marking windows but no valid winner
+  -- was found, refund the paid entries instead of leaving funds locked.
+  IF (SELECT count(*) FROM public.daberna_room_calls WHERE room_id=p_room_id)=90
+     AND NOT EXISTS (
+       SELECT 1 FROM public.daberna_room_calls
+       WHERE room_id=p_room_id AND auto_processed_at IS NULL
+     ) THEN
+    FOR v_member IN
+      SELECT user_id,entry_fee_paid,entry_id
+      FROM public.daberna_room_members
+      WHERE room_id=p_room_id ORDER BY user_id
+    LOOP
+      IF v_member.entry_fee_paid AND v_room.entry_fee>0 THEN
+        PERFORM public.wallet_post_transaction(v_member.user_id,v_room.entry_fee,'entry_refund',p_room_id,
+          'room_refund:'||p_room_id::text||':'||v_member.entry_id::text,
+          'بازپرداخت ورودی؛ مسابقه بدون برنده '||v_room.code);
+      END IF;
+    END LOOP;
+    UPDATE public.daberna_rooms SET status='finished',worker_wake_at=NULL
+    WHERE id=p_room_id AND status='playing';
+    RETURN jsonb_build_object('processed',true,'status','finished_no_winner_refunded',
+      'auto_marked_calls',v_processed);
+  END IF;
+
   IF v_room.next_draw_at<=v_now THEN
     SELECT n INTO v_number FROM generate_series(1,90) n
     WHERE NOT EXISTS (SELECT 1 FROM public.daberna_room_calls c WHERE c.room_id=p_room_id AND c.number=n)
