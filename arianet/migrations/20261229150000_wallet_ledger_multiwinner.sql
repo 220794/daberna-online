@@ -48,7 +48,7 @@ GRANT SELECT ON public.daberna_room_winners TO authenticated;
 -- Profiles are private: authenticated users can read only their own row.
 -- Remove any older permissive SELECT/ALL policies so they cannot OR-bypass this rule.
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-DO $
+DO $profile_policy$
 DECLARE v_policy record;
 BEGIN
   FOR v_policy IN
@@ -58,7 +58,7 @@ BEGIN
     EXECUTE format('DROP POLICY %I ON public.profiles',v_policy.policyname);
   END LOOP;
 END
-$;
+$profile_policy$;
 CREATE POLICY "Users can view their own profile"
   ON public.profiles FOR SELECT TO authenticated USING (auth.uid() = id);
 CREATE POLICY "Players can update their own profile"
