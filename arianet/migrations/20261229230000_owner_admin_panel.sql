@@ -21,7 +21,7 @@ ALTER TABLE public.wallet_transactions
 
 CREATE TABLE IF NOT EXISTS public.daberna_admin_settings (
   singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
-  max_players_per_room smallint NOT NULL DEFAULT 40 CHECK (max_players_per_room BETWEEN 2 AND 40),
+  max_players_per_room smallint NOT NULL DEFAULT 20 CHECK (max_players_per_room BETWEEN 2 AND 20),
   max_active_rooms smallint NOT NULL DEFAULT 3 CHECK (max_active_rooms BETWEEN 1 AND 10),
   entry_fee_options bigint[] NOT NULL DEFAULT ARRAY[50000,100000,500000]::bigint[],
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -249,13 +249,7 @@ BEGIN
   IF v_target IS NULL THEN RAISE EXCEPTION 'player_not_found'; END IF;
   v_type:=CASE WHEN p_amount>0 THEN 'admin_credit' ELSE 'admin_debit' END;
   v_key:='admin_wallet:'||gen_random_uuid()::text;
-  UPDATE public.profiles
-    SET wallet_balance=wallet_balance+p_amount
-    WHERE id=v_target AND wallet_balance+p_amount>=0
-    RETURNING wallet_balance INTO v_balance;
-  IF NOT FOUND THEN RAISE EXCEPTION 'insufficient_wallet_balance'; END IF;
-  INSERT INTO public.wallet_transactions(user_id,room_id,transaction_type,amount,balance_after,idempotency_key,description)
-  VALUES(v_target,NULL,v_type,p_amount,v_balance,v_key,trim(p_reason));
+  PERFORM public.wallet_post_transaction(v_target,p_amount,v_type,NULL,v_key,trim(p_reason));
   PERFORM public.daberna_admin_audit_write('wallet_adjust', 'player',p_player_id::text,p_reason,
     jsonb_build_object('amount',p_amount,'transaction_type',v_type));
   RETURN jsonb_build_object('ok',true,'player_id',p_player_id,'amount',p_amount);
@@ -295,7 +289,7 @@ AS $$
 DECLARE v_uid uuid;
 BEGIN
   v_uid:=public.daberna_admin_require();
-  IF p_max_players NOT BETWEEN 2 AND 40 OR p_max_rooms NOT BETWEEN 1 AND 10
+  IF p_max_players NOT BETWEEN 2 AND 20 OR p_max_rooms NOT BETWEEN 1 AND 10
     OR p_entry_fees IS NULL OR cardinality(p_entry_fees)=0
     OR EXISTS (SELECT 1 FROM unnest(p_entry_fees) x WHERE x NOT IN (50000,100000,500000))
   THEN RAISE EXCEPTION 'invalid_settings'; END IF;
