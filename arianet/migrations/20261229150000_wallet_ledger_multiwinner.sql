@@ -2,7 +2,8 @@
 -- Amounts are exact Toman values; wallet_balance remains NUMERIC for backwards compatibility.
 
 ALTER TABLE public.daberna_room_members
-  ADD COLUMN IF NOT EXISTS entry_fee_paid boolean NOT NULL DEFAULT false;
+  ADD COLUMN IF NOT EXISTS entry_fee_paid boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS entry_id uuid NOT NULL DEFAULT gen_random_uuid();
 
 CREATE TABLE IF NOT EXISTS public.wallet_transactions (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -163,6 +164,7 @@ DECLARE
   v_room public.daberna_rooms%rowtype;
   v_code text;
   v_try integer := 0;
+  v_entry_id uuid := gen_random_uuid();
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'authentication_required'; END IF;
   IF NOT public.is_valid_daberna_card(p_card) THEN RAISE EXCEPTION 'invalid_card'; END IF;
@@ -198,9 +200,9 @@ BEGIN
   END LOOP;
 
   PERFORM public.wallet_post_transaction(v_user,-p_entry_fee,'entry_fee',v_room.id,
-    'room_entry:'||v_room.id::text||':'||v_user::text,'ورودی میز '||v_room.code);
-  INSERT INTO public.daberna_room_members(room_id,user_id,username,card,entry_fee_paid)
-  VALUES (v_room.id,v_user,v_name,p_card,true);
+    'room_entry:'||v_room.id::text||':'||v_entry_id::text,'ورودی میز '||v_room.code);
+  INSERT INTO public.daberna_room_members(room_id,user_id,username,card,entry_fee_paid,entry_id)
+  VALUES (v_room.id,v_user,v_name,p_card,true,v_entry_id);
 
   RETURN jsonb_build_object('room_id',v_room.id,'code',v_room.code,'status',v_room.status,
     'entry_fee',v_room.entry_fee,'already_exists',false);
@@ -220,6 +222,7 @@ DECLARE
   v_name text;
   v_room public.daberna_rooms%rowtype;
   v_count integer;
+  v_entry_id uuid := gen_random_uuid();
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'authentication_required'; END IF;
   IF NOT public.is_valid_daberna_card(p_card) THEN RAISE EXCEPTION 'invalid_card'; END IF;
@@ -236,9 +239,9 @@ BEGIN
   IF v_count >= v_room.max_players THEN RAISE EXCEPTION 'room_full'; END IF;
 
   PERFORM public.wallet_post_transaction(v_user,-v_room.entry_fee,'entry_fee',v_room.id,
-    'room_entry:'||v_room.id::text||':'||v_user::text,'ورودی میز '||v_room.code);
-  INSERT INTO public.daberna_room_members(room_id,user_id,username,card,entry_fee_paid)
-  VALUES (v_room.id,v_user,v_name,p_card,true);
+    'room_entry:'||v_room.id::text||':'||v_entry_id::text,'ورودی میز '||v_room.code);
+  INSERT INTO public.daberna_room_members(room_id,user_id,username,card,entry_fee_paid,entry_id)
+  VALUES (v_room.id,v_user,v_name,p_card,true,v_entry_id);
   RETURN jsonb_build_object('room_id',v_room.id,'code',v_room.code,'already_joined',false);
 END;
 $$;
@@ -277,12 +280,12 @@ BEGIN
   IF v_room.host_id <> auth.uid() THEN RAISE EXCEPTION 'host_only'; END IF;
   IF v_room.status <> 'waiting' THEN RAISE EXCEPTION 'cannot_delete_started_room'; END IF;
 
-  FOR v_member IN SELECT user_id,entry_fee_paid FROM public.daberna_room_members
+  FOR v_member IN SELECT user_id,entry_fee_paid,entry_id FROM public.daberna_room_members
     WHERE room_id=p_room_id ORDER BY user_id FOR UPDATE
   LOOP
     IF v_member.entry_fee_paid AND v_room.entry_fee > 0 THEN
       PERFORM public.wallet_post_transaction(v_member.user_id,v_room.entry_fee,'entry_refund',p_room_id,
-        'room_refund:'||p_room_id::text||':'||v_member.user_id::text,'بازگشت ورودی میز '||v_room.code);
+        'room_refund:'||p_room_id::text||':'||v_member.entry_id::text,'بازگشت ورودی میز '||v_room.code);
     END IF;
   END LOOP;
   DELETE FROM public.daberna_rooms WHERE id=p_room_id;
@@ -315,7 +318,7 @@ BEGIN
 
   IF v_member.entry_fee_paid AND v_room.entry_fee > 0 THEN
     PERFORM public.wallet_post_transaction(auth.uid(),v_room.entry_fee,'entry_refund',p_room_id,
-      'room_refund:'||p_room_id::text||':'||auth.uid()::text,'بازگشت ورودی میز '||v_room.code);
+      'room_refund:'||p_room_id::text||':'||v_member.entry_id::text,'بازگشت ورودی میز '||v_room.code);
   END IF;
 
   IF v_room.host_id=auth.uid() AND v_count>1 THEN
@@ -611,4 +614,4 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.daberna_worker_tick(uuid,timestamptz,timestamptz,text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.daberna_worker_tick(uuid,timestamptz,timestamptz,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.daberna_worker_tick(uuid,timestamptz,timestamptz,text) TO anon;
