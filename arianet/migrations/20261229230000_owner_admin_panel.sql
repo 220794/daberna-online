@@ -263,7 +263,7 @@ BEGIN
 
   -- Serialize identical idempotency keys before checking the ledger.
   -- A hash collision only causes harmless extra serialization.
-  PERFORM pg_advisory_xact_lock(hashtextextended(p_idempotency_key, 0));
+  PERFORM pg_advisory_xact_lock(74123, hashtext(p_idempotency_key));
 
   SELECT balance_after, amount, transaction_type, room_id, description, user_id
   INTO v_old_balance, v_old_amount, v_old_type, v_old_room_id, v_old_description, v_old_user_id
