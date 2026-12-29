@@ -261,6 +261,10 @@ BEGIN
     RAISE EXCEPTION 'invalid_wallet_transaction_type';
   END IF;
 
+  -- Serialize identical idempotency keys before checking the ledger.
+  -- A hash collision only causes harmless extra serialization.
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_idempotency_key, 0));
+
   SELECT balance_after, amount, transaction_type, room_id, description, user_id
   INTO v_old_balance, v_old_amount, v_old_type, v_old_room_id, v_old_description, v_old_user_id
   FROM public.wallet_transactions
@@ -297,6 +301,11 @@ BEGIN
   RETURN v_balance;
 END;
 $function$;
+
+-- Prevent direct API invocation; SECURITY DEFINER server-side callers retain their owner context.
+REVOKE ALL ON FUNCTION public.wallet_post_transaction(
+  uuid, numeric, text, uuid, text, text
+) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.daberna_admin_wallet_adjust(
   p_player_id bigint, p_amount numeric, p_reason text
