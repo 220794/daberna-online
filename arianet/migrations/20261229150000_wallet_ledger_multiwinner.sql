@@ -495,6 +495,7 @@ DECLARE
   v_now timestamptz := clock_timestamp();
   v_call record;
   v_number integer;
+  v_settlement_number integer;
   v_winners uuid[];
   v_winner_count integer;
   v_winner_id uuid;
@@ -539,24 +540,41 @@ BEGIN
       'next_draw_at',v_room.next_draw_at,'worker_wake_at',v_room.worker_wake_at);
   END IF;
 
+  -- Calls sharing the exact same called_at timestamp share one 30-second
+  -- deadline. Process the entire timestamp group before evaluating winners,
+  -- so a same-deadline call can never be excluded by loop order.
   FOR v_call IN
-    SELECT number FROM public.daberna_room_calls
+    SELECT called_at
+    FROM public.daberna_room_calls
     WHERE room_id=p_room_id AND called_at<=v_now-interval '30 seconds'
       AND auto_processed_at IS NULL
-    ORDER BY called_at,number FOR UPDATE
+    GROUP BY called_at
+    ORDER BY called_at
   LOOP
-    UPDATE public.daberna_room_members m
-    SET marks=CASE WHEN v_call.number=ANY(m.marks) THEN m.marks ELSE array_append(m.marks,v_call.number) END
-    WHERE m.room_id=p_room_id
-      AND EXISTS (
-        SELECT 1 FROM jsonb_array_elements(m.card) r(row_data)
-        CROSS JOIN jsonb_array_elements(r.row_data) c(cell)
-        WHERE c.cell<>'null'::jsonb AND (c.cell #>> '{}')::integer=v_call.number
-      );
+    FOR v_number IN
+      SELECT number FROM public.daberna_room_calls
+      WHERE room_id=p_room_id AND called_at=v_call.called_at
+        AND auto_processed_at IS NULL
+      ORDER BY number
+      FOR UPDATE
+    LOOP
+      UPDATE public.daberna_room_members m
+      SET marks=CASE WHEN v_number=ANY(m.marks) THEN m.marks ELSE array_append(m.marks,v_number) END
+      WHERE m.room_id=p_room_id
+        AND EXISTS (
+          SELECT 1 FROM jsonb_array_elements(m.card) r(row_data)
+          CROSS JOIN jsonb_array_elements(r.row_data) c(cell)
+          WHERE c.cell<>'null'::jsonb AND (c.cell #>> '{}')::integer=v_number
+        );
 
-    UPDATE public.daberna_room_calls SET auto_processed_at=v_now
-    WHERE room_id=p_room_id AND number=v_call.number AND auto_processed_at IS NULL;
-    v_processed:=v_processed+1;
+      UPDATE public.daberna_room_calls SET auto_processed_at=v_now
+      WHERE room_id=p_room_id AND number=v_number AND auto_processed_at IS NULL;
+      v_processed:=v_processed+1;
+    END LOOP;
+
+    SELECT min(number) INTO v_settlement_number
+    FROM public.daberna_room_calls
+    WHERE room_id=p_room_id AND called_at=v_call.called_at;
 
     SELECT array_agg(m.user_id ORDER BY m.joined_at) INTO v_winners
     FROM public.daberna_room_members m
@@ -598,7 +616,7 @@ BEGIN
       FOR v_rank IN 1..v_winner_count LOOP
         v_user_id:=v_winners[v_rank];
         INSERT INTO public.daberna_room_winners(room_id,user_id,call_number,winner_rank,prize_amount)
-        VALUES (p_room_id,v_user_id,v_call.number,v_rank,v_each);
+        VALUES (p_room_id,v_user_id,v_settlement_number,v_rank,v_each);
         IF v_each>0 THEN
           PERFORM public.wallet_post_transaction(v_user_id,v_each,'prize',p_room_id,
             'room_prize:'||p_room_id::text||':'||v_user_id::text,
@@ -620,7 +638,7 @@ BEGIN
       UPDATE public.daberna_rooms SET status='finished',winner_id=v_winner_id,worker_wake_at=NULL
       WHERE id=p_room_id AND status='playing';
       RETURN jsonb_build_object('processed',true,'winner_ids',to_jsonb(v_winners),
-        'call_number',v_call.number,'prize_each',v_each,'site_revenue',v_site_fee+v_remainder,
+        'call_number',v_settlement_number,'prize_each',v_each,'site_revenue',v_site_fee+v_remainder,
         'auto_marked_calls',v_processed);
     END IF;
   END LOOP;
