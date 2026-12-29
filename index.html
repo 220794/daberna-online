@@ -700,7 +700,7 @@ footer{padding-top:18px;color:#e7d5b5}
 </div>
 <div class="rule">قرعه‌کشی به‌صورت خودکار هر ۷ ثانیه انجام می‌شود. هر عدد فقط یک‌بار خوانده می‌شود. تکمیل تمام ۱۵ عدد هر یک از کارت‌ها برای برد کافی است.</div>
 <div class="row" style="margin-top:12px"><button id="profileBtn" type="button">پروفایل من</button><button id="startBtn">بازی آزمایشی با ربات‌ها</button><button id="testSoundBtn" type="button">🔊 تست صدای اعداد</button><button id="setupHomeBtn" type="button">بازگشت به صفحه اصلی</button></div><div class="status" id="soundStatus" aria-live="polite"></div>
-<div class="rule">برای بازی با دوستانت، یک میز خصوصی بساز یا با کد میز وارد شو. ظرفیت هر میز ۲۰ نفر است.</div>
+<div class="rule">برای بازی با دوستانت، یک میز خصوصی بساز یا با کد میز وارد شو. ظرفیت هر میز ۴۰ نفر است.</div>
 <div class="row"><button id="openOnlineBtn" type="button">🌐 ساخت میز / پیوستن به میز آنلاین</button></div>
 </section>
 
@@ -717,16 +717,16 @@ footer{padding-top:18px;color:#e7d5b5}
     <div class="hall-create"><span>دوست داری میز خودت را بسازی؟</span><button id="createRoomBtn" type="button">＋ ساخت میز جدید</button></div>
   </div>
   <div id="roomCreateScreen" class="room-create-screen hidden">
-    <div class="hall-heading"><span class="hall-eyebrow">CAFE RASHEN · CREATE YOUR TABLE</span><h2>ساخت میز آنلاین</h2><p class="muted">مبلغ ورودی هر کارت را انتخاب کن؛ بعد از ساخت، کد میز صادر می‌شود و مستقیم وارد تالار میزت می‌شوی.</p></div>
+    <div class="hall-heading"><span class="hall-eyebrow">CAFE RASHEN · CREATE YOUR TABLE</span><h2>ساخت میز آنلاین</h2><p class="muted">مبلغ ورودی هر بازیکن برای ۳ کارت را انتخاب کن؛ بعد از ساخت، کد میز صادر می‌شود و مستقیم وارد تالار میزت می‌شوی.</p></div>
     <div id="roomCreateExistingCard" class="room-create-existing hall-my-room hidden"></div>
     <div id="roomFeeChooser">
-      <div style="font-weight:900;color:#681b38;text-align:center">مبلغ ورودی هر کارت</div>
+      <div style="font-weight:900;color:#681b38;text-align:center">مبلغ ورودی هر بازیکن (۳ کارت)</div>
       <div class="fee-options" id="roomEntryFeeOptions">
-        <button type="button" class="fee-option selected" data-entry-fee="50000" aria-pressed="true"><strong>۵۰٬۰۰۰</strong><small>تومان · هر کارت</small></button>
-        <button type="button" class="fee-option" data-entry-fee="100000" aria-pressed="false"><strong>۱۰۰٬۰۰۰</strong><small>تومان · هر کارت</small></button>
-        <button type="button" class="fee-option" data-entry-fee="500000" aria-pressed="false"><strong>۵۰۰٬۰۰۰</strong><small>تومان · هر کارت</small></button>
+        <button type="button" class="fee-option selected" data-entry-fee="50000" aria-pressed="true"><strong>۵۰٬۰۰۰</strong><small>تومان · هر بازیکن · ۳ کارت</small></button>
+        <button type="button" class="fee-option" data-entry-fee="100000" aria-pressed="false"><strong>۱۰۰٬۰۰۰</strong><small>تومان · هر بازیکن · ۳ کارت</small></button>
+        <button type="button" class="fee-option" data-entry-fee="500000" aria-pressed="false"><strong>۵۰۰٬۰۰۰</strong><small>تومان · هر بازیکن · ۳ کارت</small></button>
       </div>
-      <div class="muted" style="text-align:center">هزینه انتخابی برای هر کارت ثبت می‌شود. پرداخت آنلاین هنوز فعال نیست.</div>
+      <div class="muted" style="text-align:center">هزینه انتخابی برای هر بازیکن است و هر بازیکن ۳ کارت دریافت می‌کند. پرداخت آنلاین هنوز فعال نیست.</div>
       <div class="room-create-actions">
         <button id="confirmCreateRoomBtn" type="button">ساخت میز و ورود به تالار</button>
         <button id="cancelRoomCreateBtn" type="button">بازگشت به تالار</button>
@@ -749,7 +749,7 @@ footer{padding-top:18px;color:#e7d5b5}
 
 
 <section class="panel hidden" id="onlineGame">
-  <div class="game-top"><h2>مسابقه آنلاین</h2><span class="muted" id="onlineRoundLabel">۰ / ۲۰ بازیکن</span></div>
+  <div class="game-top"><h2>مسابقه آنلاین</h2><span class="muted" id="onlineRoundLabel">۰ / ۴۰ بازیکن</span></div>
   <div class="rule" id="onlineGameRoomCode"></div>
   <div class="draw-layout"><div class="number-board-wrap"><div class="number-board-title">جدول اعداد ۱ تا ۹۰</div><div class="number-board" id="onlineNumberBoard"></div></div></div>
   <h2>کارت شما</h2>
@@ -823,6 +823,7 @@ function playOnlineWinnerAudio(room,winner){
 }
 const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
 function makeCard(){const grid=Array.from({length:3},()=>Array(9).fill(null));const chosen=Array.from({length:3},()=>[0,1,2,3,4,5,6,7,8].sort(()=>Math.random()-.5).slice(0,5));for(let c=0;c<9;c++){const rows=[0,1,2].filter(r=>chosen[r].includes(c));const min=c===0?1:c*10;const max=c===8?90:c*10+9;const vals=[];while(vals.length<rows.length){const n=min+Math.floor(Math.random()*(max-min+1));if(!vals.includes(n))vals.push(n)}vals.sort((a,b)=>a-b);rows.sort((a,b)=>a-b).forEach((r,i)=>grid[r][c]=vals[i])}return grid}
+function makeCards(){return Array.from({length:3},()=>makeCard()).flat()}
 function makePlayer(name,isMe=false,count=1){return{name,isMe,cards:Array.from({length:count},makeCard),marks:[],done:false}}
 function numberWords(n){
 const u=['','یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه','ده','یازده','دوازده','سیزده','چهارده','پانزده','شانزده','هفده','هجده','نوزده'];
@@ -1181,7 +1182,7 @@ function onlineRpc(name,args={}){
       const map={
         room_not_found:'میزی با این کد پیدا نشد.',
         room_not_waiting:'این میز دیگر در انتظار بازیکن نیست.',
-        room_full:'ظرفیت میز تکمیل است؛ حداکثر ۲۰ نفر.',
+        room_full:'ظرفیت میز تکمیل است؛ حداکثر ۴۰ نفر.',
         need_two_players:'برای شروع حداقل دو بازیکن لازم است.',
         host_only:'فقط میزبان می‌تواند بازی را شروع کند.',
         host_cannot_leave_with_players:'برای خروج میزبان، ابتدا باید بازیکنان از میز خارج شوند.',
@@ -1312,7 +1313,7 @@ async function refreshOnlineHall(){
     onlineMyRoom=mine||null;
     if(onlineMyRoom?.room_id&&!onlineHallRooms.some(room=>String(room.room_id)===String(onlineMyRoom.room_id))){
       const hostCount=Number(onlineMyRoom.players_count)||1;
-      onlineHallRooms.unshift({room_id:onlineMyRoom.room_id,code:onlineMyRoom.code,players_count:hostCount,remaining:Math.max(0,20-hostCount),entry_fee:Number(onlineMyRoom.entry_fee)||0});
+      onlineHallRooms.unshift({room_id:onlineMyRoom.room_id,code:onlineMyRoom.code,players_count:hostCount,remaining:Math.max(0,40-hostCount),entry_fee:Number(onlineMyRoom.entry_fee)||0});
     }
     renderOnlineHall();
   }catch(error){
@@ -1325,7 +1326,7 @@ function renderRoomCreateExistingCard(){
   if(onlineMyRoom?.room_id){
     const fee=Number(onlineMyRoom.entry_fee)||0;
     card.classList.remove('hidden');
-    card.innerHTML='<div class="hall-room-top"><span class="hall-room-code">میز فعال شما · '+fa(onlineMyRoom.code)+'</span><span class="hall-room-status">در انتظار</span></div><div class="hall-room-details"><div><b>'+fa(Number(onlineMyRoom.players_count)||1)+' نفر</b><small>بازیکنان حاضر</small></div><div><b>'+fa(fee.toLocaleString('en-US'))+' تومان</b><small>ورودی هر کارت</small></div><div><b>۲۰ نفر</b><small>ظرفیت میز</small></div></div><button class="hall-delete-button" type="button" data-delete-create-room>حذف میز و اصلاح مبلغ</button>';
+    card.innerHTML='<div class="hall-room-top"><span class="hall-room-code">میز فعال شما · '+fa(onlineMyRoom.code)+'</span><span class="hall-room-status">در انتظار</span></div><div class="hall-room-details"><div><b>'+fa(Number(onlineMyRoom.players_count)||1)+' نفر</b><small>بازیکنان حاضر</small></div><div><b>'+fa(fee.toLocaleString('en-US'))+' تومان</b><small>ورودی هر بازیکن · ۳ کارت</small></div><div><b>۴۰ نفر</b><small>ظرفیت میز</small></div></div><button class="hall-delete-button" type="button" data-delete-create-room>حذف میز و اصلاح مبلغ</button>';
     chooser.classList.add('hidden');
   }else{
     card.classList.add('hidden');card.innerHTML='';chooser.classList.remove('hidden');
@@ -1341,7 +1342,7 @@ async function openRoomCreateScreen(){
   try{onlineMyRoom=await onlineRpc('get_my_daberna_waiting_room',{})||onlineMyRoom||null;}
   catch(e){$('roomCreateStatus').textContent=e.message||'بررسی میز قبلی ناموفق بود.';}
   renderRoomCreateExistingCard();
-  if(!onlineMyRoom?.room_id)$('roomCreateStatus').textContent='مبلغ ورودی هر کارت را انتخاب کن.';
+  if(!onlineMyRoom?.room_id)$('roomCreateStatus').textContent='مبلغ ورودی هر بازیکن برای ۳ کارت را انتخاب کن.';
 }
 async function deleteMyOnlineRoom(button){
   if(!onlineMyRoom?.room_id)return;
@@ -1369,7 +1370,7 @@ async function createOnlineRoom(){
   const b=$('confirmCreateRoomBtn');if(b)b.disabled=true;
   $('roomCreateStatus').textContent='در حال ساخت میز و ثبت مبلغ ورودی...';
   try{
-    const result=await onlineRpc('create_daberna_room',{p_card:makeCard(),p_entry_fee:onlineSelectedEntryFee});
+    const result=await onlineRpc('create_daberna_room',{p_card:makeCards(),p_entry_fee:onlineSelectedEntryFee});
     if(result.already_exists){
       onlineMyRoom={room_id:result.room_id,code:result.code,entry_fee:result.entry_fee||0,players_count:1};
       renderRoomCreateExistingCard();
@@ -1414,7 +1415,7 @@ async function joinOnlineRoom(rawCode='',button=null){
   clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;$('hallDirectory').classList.add('hidden');
   if(b)b.disabled=true;$('onlineLobbyStatus').textContent='در حال پیوستن به میز...';
   try{
-    const result=await onlineRpc('join_daberna_room',{p_code:code,p_card:makeCard()});
+    const result=await onlineRpc('join_daberna_room',{p_code:code,p_card:makeCards()});
     onlineRoomId=result.room_id;onlineRoomCode=result.code;
     $('onlineBackBtn').classList.add('hidden');
     $('onlineRoomActions').classList.remove('hidden');
@@ -1428,7 +1429,7 @@ async function joinOnlineRoom(rawCode='',button=null){
 function renderOnlineState(state){
   onlineState=state;
   const room=state.room,members=state.members||[],calls=state.calls||[];
-  $('onlineRoomInfo').textContent='کد میز: '+room.code+' · '+members.length+' از ۲۰ بازیکن · وضعیت: '+(room.status==='waiting'?'در انتظار شروع':room.status==='playing'?'در حال بازی':'پایان‌یافته');
+  $('onlineRoomInfo').textContent='کد میز: '+room.code+' · '+members.length+' از ۴۰ بازیکن · وضعیت: '+(room.status==='waiting'?'در انتظار شروع':room.status==='playing'?'در حال بازی':'پایان‌یافته');
   $('onlinePlayers').innerHTML=members.map((m,i)=>'<div class="player"><strong>'+String(m.username).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+(m.user_id===room.host_id?' 👑':'')+'</strong><small>'+(m.user_id===currentUser.id?'شما':'بازیکن '+fa(i+1))+'</small></div>').join('');
   $('onlineStartBtn').classList.toggle('hidden',!(room.status==='waiting'&&room.host_id===currentUser.id));
   $('onlineStartBtn').disabled=members.length<2;
@@ -1445,11 +1446,12 @@ function renderOnlineGame(state){
   const room=state.room,members=state.members||[],calls=state.calls||[];
   const me=members.find(m=>m.user_id===currentUser.id);
   if(!me)return;
-  $('onlineRoundLabel').textContent=fa(members.length)+' / ۲۰ بازیکن';
+  $('onlineRoundLabel').textContent=fa(members.length)+' / ۴۰ بازیکن';
   $('onlineGameRoomCode').textContent='کد میز: '+room.code+' · قرعه‌کشی هر ۷ ثانیه';
   const called=calls.map(c=>Number(c.number));
   $('onlineNumberBoard').innerHTML=Array.from({length:90},(_,i)=>i+1).map(n=>'<div class="board-cell '+(called.includes(n)?'called':'')+'">'+fa(n)+'</div>').join('');
-  $('onlineMyCard').innerHTML='<div class="player-card"><div class="card-head"><span>کارت اختصاصی شما</span><span>۱۵ عدد</span></div><div class="card-grid">'+me.card.flat().map(n=>n===null?'<div class="cell empty"></div>':'<div class="cell '+(me.marks.includes(Number(n))?'marked':called.includes(Number(n))?'selectable':'')+'" data-online-number="'+n+'">'+fa(n)+'</div>').join('')+'</div></div>';
+  const cardGroups=Array.from({length:Math.ceil(me.card.length/3)},(_,i)=>me.card.slice(i*3,i*3+3));
+  $('onlineMyCard').innerHTML=cardGroups.map((rows,i)=>'<div class="player-card"><div class="card-head"><span>کارت '+fa(i+1)+'</span><span>۱۵ عدد</span></div><div class="card-grid">'+rows.flat().map(n=>n===null?'<div class="cell empty"></div>':'<div class="cell '+(me.marks.includes(Number(n))?'marked':called.includes(Number(n))?'selectable':'')+'" data-online-number="'+n+'">'+fa(n)+'</div>').join('')+'</div></div>').join('');
   const recent=called.slice(-5).reverse();
   $('onlineCalledBalls').innerHTML=Array.from({length:5},(_,i)=>recent[i]===undefined?'<span class="ball-placeholder"></span>':'<span class="ball '+(i===0?'latest':'')+'">'+fa(recent[i])+'</span>').join('');
   const winners=Array.isArray(state.winners)?state.winners:[];
