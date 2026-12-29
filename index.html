@@ -624,7 +624,7 @@ footer{padding-top:18px;color:#e7d5b5}
 </style>
 </head>
 <body>
-<header><div class="brand">CAFE RASHEN</div><div class="logo daberna-title"><span class="daberna-card-mark" aria-hidden="true"><span>د</span><small>۹</small></span><span>دبرنا</span></div><div class="subtitle">میز خصوصی آنلاین · حداکثر ۴۰ بازیکن</div></header>
+<header><div class="brand">CAFE RASHEN</div><div class="logo daberna-title"><span class="daberna-card-mark" aria-hidden="true"><span>د</span><small>۹</small></span><span>دبرنا</span></div><div class="subtitle">میز خصوصی آنلاین · حداکثر ۲۰ بازیکن</div></header>
 
 <section class="login-scene" id="loginScreen" aria-label="ورود به دبرنا">
   <span class="float-number n1">۷۲</span><span class="float-number n2">۱۸</span><span class="float-number n3">۴۵</span>
@@ -696,7 +696,7 @@ footer{padding-top:18px;color:#e7d5b5}
     <button class="lobby-action" id="lobbySoundBtn" type="button"><span class="lobby-icon">♫</span><span class="lobby-label">تست صدای اعداد</span></button>
     <button class="lobby-action" id="lobbySettingsBtn" type="button"><span class="lobby-icon">⚙</span><span class="lobby-label">تنظیمات</span></button>
   </div>
-  <div class="lobby-footnote">هر میز تا ۴۰ بازیکن · ۳ کارت برای هر نفر · قرعه‌کشی مشترک و منصفانه</div>
+  <div class="lobby-footnote">هر میز تا ۲۰ بازیکن · ۳ کارت برای هر نفر · قرعه‌کشی مشترک و منصفانه</div>
 </section>
 <section class="settings-panel hidden" id="settingsPanel">
   <h2>تنظیمات بازی</h2>
@@ -739,7 +739,7 @@ footer{padding-top:18px;color:#e7d5b5}
 </div>
 <div class="rule">قرعه‌کشی به‌صورت خودکار هر ۷ ثانیه انجام می‌شود. هر عدد فقط یک‌بار خوانده می‌شود. تکمیل تمام ۱۵ عدد هر یک از کارت‌ها برای برد کافی است.</div>
 <div class="row" style="margin-top:12px"><button id="profileBtn" type="button">پروفایل من</button><button id="startBtn">بازی آزمایشی با ربات‌ها</button><button id="testSoundBtn" type="button">🔊 تست صدای اعداد</button><button id="setupHomeBtn" type="button">بازگشت به صفحه اصلی</button></div><div class="status" id="soundStatus" aria-live="polite"></div>
-<div class="rule">برای بازی با دوستانت، یک میز خصوصی بساز یا با کد میز وارد شو. ظرفیت هر میز ۴۰ نفر است.</div>
+<div class="rule">برای بازی با دوستانت، یک میز خصوصی بساز یا با کد میز وارد شو. ظرفیت هر میز ۲۰ نفر است.</div>
 <div class="row"><button id="openOnlineBtn" type="button">🌐 ساخت میز / پیوستن به میز آنلاین</button></div>
 </section>
 
@@ -1222,7 +1222,7 @@ function onlineRpc(name,args={}){
       const map={
         room_not_found:'میزی با این کد پیدا نشد.',
         room_not_waiting:'این میز دیگر در انتظار بازیکن نیست.',
-        room_full:'ظرفیت میز تکمیل است؛ حداکثر ۴۰ نفر.',
+        room_full:'ظرفیت میز تکمیل است؛ حداکثر ۲۰ نفر.',
         need_two_players:'برای شروع حداقل دو بازیکن لازم است.',
         host_only:'فقط میزبان می‌تواند بازی را شروع کند.',
         host_cannot_leave_with_players:'برای خروج میزبان، ابتدا باید بازیکنان از میز خارج شوند.',
@@ -1366,7 +1366,7 @@ function renderRoomCreateExistingCard(){
   if(onlineMyRoom?.room_id){
     const fee=Number(onlineMyRoom.entry_fee)||0;
     card.classList.remove('hidden');
-    card.innerHTML='<div class="hall-room-top"><span class="hall-room-code">میز فعال شما · '+fa(onlineMyRoom.code)+'</span><span class="hall-room-status">در انتظار</span></div><div class="hall-room-details"><div><b>'+fa(Number(onlineMyRoom.players_count)||1)+' نفر</b><small>بازیکنان حاضر</small></div><div><b>'+fa(fee.toLocaleString('en-US'))+' تومان</b><small>ورودی هر بازیکن · ۳ کارت</small></div><div><b>۴۰ نفر</b><small>ظرفیت میز</small></div></div><button class="hall-delete-button" type="button" data-delete-create-room>حذف میز و اصلاح مبلغ</button>';
+    card.innerHTML='<div class="hall-room-top"><span class="hall-room-code">میز فعال شما · '+fa(onlineMyRoom.code)+'</span><span class="hall-room-status">در انتظار</span></div><div class="hall-room-details"><div><b>'+fa(Number(onlineMyRoom.players_count)||1)+' نفر</b><small>بازیکنان حاضر</small></div><div><b>'+fa(fee.toLocaleString('en-US'))+' تومان</b><small>ورودی هر بازیکن · ۳ کارت</small></div><div><b>۲۰ نفر</b><small>ظرفیت میز</small></div></div><button class="hall-delete-button" type="button" data-delete-create-room>حذف میز و اصلاح مبلغ</button>';
     chooser.classList.add('hidden');
   }else{
     card.classList.add('hidden');card.innerHTML='';chooser.classList.remove('hidden');
