@@ -345,10 +345,9 @@ header:after{content:"";position:absolute;inset:auto 8% 0;height:1px;background:
 .lobby-action:hover{transform:translateY(-3px);filter:brightness(1.08);box-shadow:0 9px 0 #4b2630,0 17px 24px #09040899,inset 0 1px 1px #fff5!important}
 .lobby-action:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #f4d58e;outline-offset:3px}
 .panel,.settings-panel,#onlineLobby{animation:panelEnter .28s ease both}
-.player-card{transition:transform .16s ease,box-shadow .16s ease}
-.player-card:active{transform:scale(.995)}
-.ball{animation:ballPop .25s ease both}
-.ball.latest{animation:latestPop .38s cubic-bezier(.2,.8,.2,1) both}
+.player-card{transition:box-shadow .16s ease}
+/* Number balls stay still; player cards never jump when a number is marked. */
+.ball,.ball.latest{animation:none!important}
 .board-cell.called{animation:calledPulse .35s ease both}
 .winnerbox:not(.hidden){animation:winnerReveal .55s cubic-bezier(.2,.8,.2,1) both}
 #onlineGameLeaveBtn{background:linear-gradient(180deg,#fff8e9,#f0dfc4);color:#681b38;border-color:#d5bd91;border-bottom-color:#b28a4d}
@@ -359,8 +358,6 @@ header:after{content:"";position:absolute;inset:auto 8% 0;height:1px;background:
 button:disabled{cursor:wait;filter:saturate(.55)}
 @keyframes lobbyEnter{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes panelEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@keyframes ballPop{from{opacity:.3;transform:scale(.72)}to{opacity:1;transform:scale(1)}}
-@keyframes latestPop{0%{transform:scale(.7) rotate(-10deg)}65%{transform:scale(1.16) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes calledPulse{0%{transform:scale(.86)}65%{transform:scale(1.12)}100%{transform:scale(1)}}
 @keyframes winnerReveal{0%{opacity:0;transform:translateY(12px) scale(.96)}100%{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes selectableGlow{0%,100%{box-shadow:0 2px 0 #ead4a9}50%{box-shadow:0 0 0 3px #d9b66f66,0 2px 0 #ead4a9}}
@@ -574,8 +571,8 @@ footer{padding-top:18px;color:#e7d5b5}
  .lobby-action:nth-child(2){animation-delay:.04s}.lobby-action:nth-child(3){animation-delay:.08s}
  .lobby-action:nth-child(4){animation-delay:.12s}.lobby-action:nth-child(5){animation-delay:.16s}
  .lobby-action:nth-child(6){animation-delay:.2s}
- .number-board-wrap,.recent-wrap,.player-card{transition:transform .2s ease,box-shadow .2s ease}
- .player-card:hover{transform:translateY(-2px);box-shadow:0 10px 22px #4b102825!important}
+ .number-board-wrap,.recent-wrap,.player-card{transition:box-shadow .2s ease}
+ .player-card:hover{transform:none!important;box-shadow:0 10px 22px #4b102825!important}
 }
 @keyframes luxuryFloat{from{opacity:.4;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 
@@ -833,20 +830,14 @@ footer{padding-top:18px;color:#e7d5b5}
   radial-gradient(ellipse at 50% 0%,#fff9d9,#f4d98f 62%,#d9ae59)!important;
  box-shadow:inset 0 0 0 4px #fff7,0 6px 0 #986b2c,0 13px 24px #805b1333!important;
 }
-@media(prefers-reduced-motion:no-preference){
- #game .player-card,#onlineGame .player-card{
-  animation:goldCardRise .48s cubic-bezier(.2,.75,.25,1) both;
- }
- #game .player-card:nth-child(2),#onlineGame .player-card:nth-child(2){animation-delay:.07s}
- #game .player-card:nth-child(3),#onlineGame .player-card:nth-child(3){animation-delay:.14s}
- #game .player-card:hover,#onlineGame .player-card:hover{
-  transform:perspective(900px) translateY(-3px) rotateX(.45deg);
-  box-shadow:inset 0 2px 0 #fff,0 2px 0 #f9e8c4,0 10px 0 #c49a55,0 18px 27px #4b10283b!important;
- }
+/* Keep the game cards stationary during draws and manual marking. */
+#game .player-card,#onlineGame .player-card{
+ animation:none!important;transform:none!important;
+ transition:box-shadow .16s ease!important;
 }
-@keyframes goldCardRise{
- from{opacity:.65;transform:perspective(900px) translateY(9px) rotateX(2deg)}
- to{opacity:1;transform:perspective(900px) translateY(0) rotateX(.45deg)}
+#game .player-card:hover,#onlineGame .player-card:hover{
+ transform:none!important;
+ box-shadow:inset 0 2px 0 #fff,0 2px 0 #f9e8c4,0 10px 0 #c49a55,0 18px 27px #4b10283b!important;
 }
 @media(max-width:600px){
  #game .player-card,#onlineGame .player-card{border-radius:17px!important;box-shadow:inset 0 1px #fff,0 5px 0 #c49a55,0 9px 16px #4b10282b!important}
