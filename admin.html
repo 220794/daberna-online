@@ -20,9 +20,10 @@ input,select,textarea{background:#140e12;border:1px solid var(--line);border-rad
 <div class="stat"><small>میزهای در انتظار</small><strong id="sWaiting">—</strong></div><div class="stat"><small>بازی‌های در حال اجرا</small><strong id="sPlaying">—</strong></div><div class="stat"><small>جوایز پرداخت‌شده</small><strong id="sPrizes">—</strong></div><div class="stat"><small>کاربران محدودشده</small><strong id="sSuspended">—</strong></div><div class="stat"><small>درآمد امروز</small><strong id="sToday">—</strong></div><div class="stat"><small>درآمد این ماه</small><strong id="sMonth">—</strong></div>
 </div>
 <nav class="tabs" id="tabs">
-<button class="active" data-tab="users">کاربران و کیف پول</button><button data-tab="rooms">مدیریت میزها</button><button data-tab="finance">گزارش مالی</button><button data-tab="settings">تنظیمات بازی</button><button data-tab="audit">سوابق مدیریتی</button>
+<button class="active" data-tab="users">کاربران و کیف پول</button><button data-tab="topups">درخواست‌های شارژ</button><button data-tab="rooms">مدیریت میزها</button><button data-tab="finance">گزارش مالی</button><button data-tab="settings">تنظیمات بازی</button><button data-tab="audit">سوابق مدیریتی</button>
 </nav>
 <section id="users" class="panel section active"><h2>مدیریت کاربران</h2><div class="row"><div class="field"><label>جست‌وجو با شناسه یا نام کاربری</label><input id="userSearch" placeholder="مثلاً ۱۰۰۰۰۰۲"></div><button id="searchUsers">جست‌وجو</button><button class="secondary" id="allUsers">نمایش همه</button></div><div id="usersTable"></div></section>
+<section id="topups" class="panel section"><h2>درخواست‌های شارژ کیف پول</h2><div class="cards"><div class="card"><h3>کارت مقصد</h3><div class="field"><label>شماره کارت ۱۶ رقمی</label><input id="topupDestinationCard" inputmode="numeric" maxlength="19"></div><div class="field" style="margin-top:10px"><label>نام صاحب کارت</label><input id="topupDestinationName" maxlength="100"></div><button id="saveTopupDestination" style="margin-top:12px">ذخیره اطلاعات کارت</button></div><div class="card"><h3>صف بررسی</h3><div class="field"><label>وضعیت درخواست</label><select id="topupStatus"><option value="pending">در انتظار بررسی</option><option value="approved">تأییدشده</option><option value="rejected">ردشده</option><option value="">همه</option></select></div><button id="loadTopups" style="margin-top:12px">به‌روزرسانی درخواست‌ها</button><p class="hint">تأیید فقط پس از تطبیق مبلغ، چهار رقم کارت مبدأ و شماره پیگیری با گردش حساب بانکی انجام شود.</p></div></div><div id="topupsTable"></div></section>
 <section id="rooms" class="panel section"><h2>مدیریت همه میزها</h2><div class="row"><div class="field"><label>وضعیت میز</label><select id="roomStatus"><option value="">همه میزها</option><option value="waiting">در انتظار</option><option value="playing">در حال بازی</option><option value="finished">پایان‌یافته</option></select></div><button id="loadRooms">بروزرسانی میزها</button></div><div id="roomsTable"></div></section>
 <section id="finance" class="panel section"><h2>گزارش‌های مالی</h2><div class="row"><div class="field"><label>از تاریخ (اختیاری)</label><input id="fromDate" type="date"></div><div class="field"><label>تا تاریخ (اختیاری)</label><input id="toDate" type="date"></div><button id="loadFinance">تهیه گزارش</button></div><div class="grid" style="margin-top:14px"><div class="stat"><small>ورودی میزها</small><strong id="fEntry">—</strong></div><div class="stat"><small>بازپرداخت‌ها</small><strong id="fRefund">—</strong></div><div class="stat"><small>جوایز</small><strong id="fPrizes">—</strong></div><div class="stat"><small>سهم سایت</small><strong id="fRevenue">—</strong></div></div><h3 style="color:var(--gold2);margin-top:20px">تراکنش‌ها</h3><div class="row"><div class="field"><label>نوع تراکنش</label><select id="txType"><option value="">همه</option><option>entry_fee</option><option>entry_refund</option><option>prize</option><option>site_revenue</option><option>admin_credit</option><option>admin_debit</option></select></div><button id="loadTx">نمایش تراکنش‌ها</button></div><div id="txTable"></div></section>
 <section id="settings" class="panel section"><h2>تنظیمات و امنیت</h2><div class="cards"><div class="card"><h3>ظرفیت میزها</h3><div class="field"><label>حداکثر بازیکن در هر میز (۲ تا ۴۰)</label><input id="maxPlayers" type="number" min="2" max="40"></div><div class="field" style="margin-top:10px"><label>حداکثر میز فعال هم‌زمان (۱ تا ۱۰)</label><input id="maxRooms" type="number" min="1" max="10"></div></div><div class="card"><h3>مبالغ ورودیه مجاز</h3><label><input type="checkbox" class="fee" value="50000" style="width:auto"> ۵۰ هزار تومان</label><br><label><input type="checkbox" class="fee" value="100000" style="width:auto"> ۱۰۰ هزار تومان</label><br><label><input type="checkbox" class="fee" value="500000" style="width:auto"> ۵۰۰ هزار تومان</label></div></div><button id="saveSettings" style="margin-top:14px">ذخیره تنظیمات</button><p class="hint">تنظیمات ظرفیت و ورودیه در سمت سرور هم اعمال می‌شود.</p></section>
@@ -42,6 +43,48 @@ async function rpc(name,args={}){let r=await fetch(URL+'/rest/v1/rpc/'+name,{met
 async function login(session){token=session.access_token;refresh=session.refresh_token;user=session.user;const o=await rpc('daberna_admin_overview');$('login').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');await Promise.all([loadOverview(),loadSettings(),loadUsers()]);}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginMsg').classList.add('hidden');try{let raw=$('phone').value;let digits=String(raw||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));let compact=digits.replace(/[\s()-]/g,'');let phone=/^09\d{9}$/.test(compact)?'+98'+compact.slice(1):/^\+989\d{9}$/.test(compact)?compact:/^989\d{9}$/.test(compact)?'+'+compact:(()=>{throw Error('شماره موبایل را به شکل 09123456789 وارد کن')})();let s=await auth('token?grant_type=password',{phone,password:$('password').value});await login(s)}catch(err){$('loginMsg').textContent=err.message;$('loginMsg').classList.remove('hidden')}});
 $('logout').onclick=()=>{token='';refresh='';user=null;$('app').classList.add('hidden');$('login').classList.remove('hidden');$('logout').classList.add('hidden');$('password').value=''};
+
+const TOPUP_BUCKET='daberna-topup-receipts';
+async function signedTopupReceipt(path){
+ const safePath=String(path||'').split('/').map(encodeURIComponent).join('/');
+ const response=await fetch(URL+'/storage/v1/object/sign/'+TOPUP_BUCKET+'/'+safePath,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:300})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw Error(data.message||'دریافت لینک رسید ناموفق بود');
+ const link=data.signedURL||data.signedUrl||'';
+ return link.startsWith('http')?link:URL+'/storage/v1'+link;
+}
+async function loadTopups(){
+ const [rows,instructions]=await Promise.all([
+  rpc('daberna_admin_list_topup_requests',{p_status:$('topupStatus').value||null,p_limit:100,p_offset:0}),
+  rpc('daberna_get_topup_instructions')
+ ]);
+ $('topupDestinationCard').value=instructions.destination_card||'';
+ $('topupDestinationName').value=instructions.destination_name||'';
+ const html=await Promise.all((rows||[]).map(async r=>{
+  let receipt='—';
+  if(r.receipt_object_path){try{const url=await signedTopupReceipt(r.receipt_object_path);receipt='<a target="_blank" rel="noopener" href="'+esc(url)+'">مشاهده رسید (۵ دقیقه)</a>';}catch(e){receipt='لینک رسید در دسترس نیست';}}
+  return '<tr><td>'+new Date(r.created_at).toLocaleString('fa-IR')+'</td><td>'+esc(r.username)+' · '+fmt(r.player_id)+'</td><td>'+fmt(r.amount)+' تومان</td><td>•••• '+esc(r.source_card_last4||'—')+'</td><td>'+esc(r.transfer_reference)+'</td><td>'+receipt+'</td><td>'+esc(r.status)+'</td><td>'+(r.status==='pending'?'<div class="actions"><button onclick="decideTopup(\''+esc(r.id)+'\',\'approve\')">تأیید و شارژ</button><button class="danger" onclick="decideTopup(\''+esc(r.id)+'\',\'reject\')">رد</button></div>':'—')+'</td></tr>';
+ }));
+ $('topupsTable').innerHTML=table(['زمان','کاربر','مبلغ','کارت مبدأ','شماره پیگیری','رسید','وضعیت','عملیات'],html);
+}
+window.decideTopup=async(id,decision)=>{
+ if(decision==='approve'&&!confirm('آیا واریز با گردش حساب بانکی تطبیق داده شده و درخواست تأیید شود؟'))return;
+ const reason=decision==='reject'?prompt('دلیل رد درخواست را وارد کن:'):null;
+ if(decision==='reject'&&!reason?.trim())return;
+ try{await rpc('daberna_admin_decide_topup_request',{p_request_id:id,p_decision:decision,p_reason:reason?.trim()||null});toast(decision==='approve'?'درخواست تأیید و کیف پول شارژ شد':'درخواست رد شد');await loadTopups();await loadOverview();}
+ catch(e){toast(e.message)}
+};
+$('loadTopups').onclick=()=>loadTopups().catch(e=>toast(e.message));
+$('topupStatus').onchange=()=>loadTopups().catch(e=>toast(e.message));
+$('saveTopupDestination').onclick=async()=>{
+ try{
+  const card=String($('topupDestinationCard').value||'').replace(/\D/g,''),name=$('topupDestinationName').value.trim();
+  if(!/^\d{16}$/.test(card)||!name)throw Error('شماره کارت ۱۶ رقمی و نام صاحب کارت را وارد کن');
+  await rpc('daberna_admin_set_topup_destination',{p_destination_card:card,p_destination_name:name});
+  toast('اطلاعات کارت مقصد ذخیره شد');await loadTopups();
+ }catch(e){toast(e.message)}
+};
+
 async function loadOverview(){let x=await rpc('daberna_admin_overview');$('sUsers').textContent=fmt(x.total_users);$('sRooms').textContent=fmt(x.active_rooms);$('sWallet').textContent=fmt(x.wallet_total);$('sRevenue').textContent=fmt(x.site_revenue_total);$('sWaiting').textContent=fmt(x.waiting_rooms);$('sPlaying').textContent=fmt(x.playing_rooms);$('sPrizes').textContent=fmt(x.prizes_total);$('sSuspended').textContent=fmt(x.suspended_users);$('sToday').textContent=fmt(x.today_revenue);$('sMonth').textContent=fmt(x.month_revenue)}
 function table(headers,rows){if(!rows?.length)return '<p class="muted">موردی پیدا نشد.</p>';return '<div class="tablewrap"><table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'}
 async function loadUsers(q=null){let a=await rpc('daberna_admin_list_users',{p_search:q||null});$('usersTable').innerHTML=table(['شناسه','نام','موجودی','بازی / برد','وضعیت','عملیات'],a.map(u=>'<tr><td>'+fmt(u.player_id)+'</td><td>'+esc(u.username)+'</td><td>'+fmt(u.wallet_balance)+'</td><td>'+fmt(u.games_count)+' / '+fmt(u.wins_count)+'</td><td>'+(u.is_suspended?'<span class="bad">محدود</span>':'<span class="ok">فعال</span>')+'</td><td><div class="actions"><button onclick="walletModal('+u.player_id+')">شارژ/کسر</button><button class="secondary" onclick="suspendModal('+u.player_id+','+!!u.is_suspended+')">'+(u.is_suspended?'رفع محدودیت':'محدودسازی')+'</button></div></td></tr>'))}
@@ -57,7 +100,7 @@ async function loadTx(){let a=await rpc('daberna_admin_list_transactions',{p_fro
 $('loadTx').onclick=loadTx;
 async function loadAudit(){let a=await rpc('daberna_admin_audit_list',{p_limit:300});$('auditTable').innerHTML=table(['زمان','عملیات','موضوع','شناسه','دلیل','جزئیات'],a.map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString('fa-IR')+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.target_type)+'</td><td>'+esc(x.target_id)+'</td><td>'+esc(x.reason||'—')+'</td><td>'+esc(JSON.stringify(x.details))+'</td></tr>'))}
 $('loadAudit').onclick=loadAudit;
-$('tabs').onclick=e=>{let b=e.target.closest('button[data-tab]');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));if(b.dataset.tab==='rooms')loadRooms().catch(e=>toast(e.message));if(b.dataset.tab==='finance')loadFinance().catch(e=>toast(e.message));if(b.dataset.tab==='audit')loadAudit().catch(e=>toast(e.message));if(b.dataset.tab==='users')loadUsers().catch(e=>toast(e.message));if(b.dataset.tab==='settings')loadSettings().catch(e=>toast(e.message))};
+$('tabs').onclick=e=>{let b=e.target.closest('button[data-tab]');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));if(b.dataset.tab==='topups')loadTopups().catch(e=>toast(e.message));if(b.dataset.tab==='rooms')loadRooms().catch(e=>toast(e.message));if(b.dataset.tab==='finance')loadFinance().catch(e=>toast(e.message));if(b.dataset.tab==='audit')loadAudit().catch(e=>toast(e.message));if(b.dataset.tab==='users')loadUsers().catch(e=>toast(e.message));if(b.dataset.tab==='settings')loadSettings().catch(e=>toast(e.message))};
 function showModal(title,body,action){$('modalTitle').textContent=title;$('modalBody').innerHTML=body;modalAction=action;$('modalback').classList.add('show')}
 $('modalCancel').onclick=()=>$('modalback').classList.remove('show');
 $('modalConfirm').onclick=async()=>{try{if(modalAction)await modalAction();$('modalback').classList.remove('show');await Promise.all([loadOverview(),loadUsers()]);toast('عملیات انجام شد')}catch(e){toast(e.message)}};
