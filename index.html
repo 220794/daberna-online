@@ -1366,7 +1366,7 @@ function renderRoomCreateExistingCard(){
   if(onlineMyRoom?.room_id){
     const fee=Number(onlineMyRoom.entry_fee)||0;
     card.classList.remove('hidden');
-    card.innerHTML='<div class="hall-room-top"><span class="hall-room-code">میز فعال شما · '+fa(onlineMyRoom.code)+'</span><span class="hall-room-status">در انتظار</span></div><div class="hall-room-details"><div><b>'+fa(Number(onlineMyRoom.players_count)||1)+' نفر</b><small>بازیکنان حاضر</small></div><div><b>'+fa(fee.toLocaleString('en-US'))+' تومان</b><small>ورودی هر بازیکن · ۳ کارت</small></div><div><b>۲۰ نفر</b><small>ظرفیت میز</small></div></div><button class="hall-delete-button" type="button" data-delete-create-room>حذف میز و اصلاح مبلغ</button>';
+    card.innerHTML='<div class="hall-room-top"><span class="hall-room-code">میز فعال شما · '+fa(onlineMyRoom.code)+'</span><span class="hall-room-status">در انتظار</span></div><div class="hall-room-details"><div><b>'+fa(Number(onlineMyRoom.players_count)||1)+' نفر</b><small>بازیکنان حاضر</small></div><div><b>'+fa(fee.toLocaleString('en-US'))+' تومان</b><small>ورودی هر بازیکن · ۳ کارت</small></div><div><b>۴۰ نفر</b><small>ظرفیت میز</small></div></div><button class="hall-delete-button" type="button" data-delete-create-room>حذف میز و اصلاح مبلغ</button>';
     chooser.classList.add('hidden');
   }else{
     card.classList.add('hidden');card.innerHTML='';chooser.classList.remove('hidden');
