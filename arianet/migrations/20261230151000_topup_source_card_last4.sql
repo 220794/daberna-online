@@ -41,7 +41,9 @@ BEGIN
   IF char_length(v_reference)<4 OR char_length(v_reference)>100 THEN RAISE EXCEPTION 'transfer_reference_required'; END IF;
   IF p_receipt_object_path IS NOT NULL AND (
     char_length(p_receipt_object_path)>300 OR p_receipt_object_path LIKE '/%' OR
-    p_receipt_object_path LIKE '%..%' OR p_receipt_object_path LIKE '%://%'
+    p_receipt_object_path LIKE '%..%' OR p_receipt_object_path LIKE '%://%' OR
+    split_part(p_receipt_object_path,'/',1)<>v_uid::text OR
+    split_part(p_receipt_object_path,'/',2)=''
   ) THEN RAISE EXCEPTION 'invalid_receipt_path'; END IF;
 
   INSERT INTO public.daberna_topup_requests(user_id,amount,source_card_last4,transfer_reference,receipt_object_path)
