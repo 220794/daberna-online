@@ -994,7 +994,7 @@ $('drawerProfileBtn').addEventListener('click',()=>{setDrawer(false);showPlayerP
 
 $('lobbyPracticeBtn').addEventListener('click',()=>{$('homeLobby').classList.add('hidden');$('setup').classList.remove('hidden');});
 $('setupHomeBtn').addEventListener('click',()=>{$('setup').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
-$('lobbyCreateRoomBtn').addEventListener('click',()=>{openOnlineLobby();createOnlineRoom();});
+$('lobbyCreateRoomBtn').addEventListener('click',()=>{openOnlineLobby();openRoomCreateScreen();});
 $('lobbyJoinRoomBtn').addEventListener('click',openOnlineLobby);
 $('lobbyProfileBtn').addEventListener('click',showPlayerProfile);
 $('lobbySettingsBtn').addEventListener('click',()=>{$('homeLobby').classList.add('hidden');$('settingsPanel').classList.remove('hidden');$('settingsCardCount').value=$('cardCount').value;});
