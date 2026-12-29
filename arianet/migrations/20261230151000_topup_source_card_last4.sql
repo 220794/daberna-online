@@ -1,15 +1,22 @@
 -- Record the payer card suffix for easier manual bank-statement matching.
 ALTER TABLE public.daberna_topup_requests
   ADD COLUMN IF NOT EXISTS source_card_last4 text;
+UPDATE public.daberna_topup_requests SET source_card_last4='0000' WHERE source_card_last4 IS NULL;
+ALTER TABLE public.daberna_topup_requests ALTER COLUMN source_card_last4 SET NOT NULL;
 ALTER TABLE public.daberna_topup_requests
   DROP CONSTRAINT IF EXISTS daberna_topup_source_card_last4_check;
 ALTER TABLE public.daberna_topup_requests
   ADD CONSTRAINT daberna_topup_source_card_last4_check
   CHECK (
-    source_card_last4 IS NULL OR
-    (char_length(source_card_last4)=4 AND
-     char_length(translate(source_card_last4,'0123456789',''))=0)
+    char_length(source_card_last4)=4 AND
+    char_length(translate(source_card_last4,'0123456789',''))=0
   );
+
+ALTER TABLE public.daberna_topup_requests
+  DROP CONSTRAINT IF EXISTS daberna_topup_reference_unique;
+ALTER TABLE public.daberna_topup_requests
+  ADD CONSTRAINT daberna_topup_reference_card_amount_unique
+  UNIQUE (source_card_last4, amount, transfer_reference);
 
 DROP FUNCTION IF EXISTS public.daberna_create_topup_request(bigint,text,text);
 CREATE FUNCTION public.daberna_create_topup_request(
