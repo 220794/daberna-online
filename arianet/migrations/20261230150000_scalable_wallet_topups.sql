@@ -118,16 +118,16 @@ AS $$
 DECLARE v_admin uuid;
 BEGIN
   v_admin:=public.daberna_admin_require();
-  IF length(regexp_replace(coalesce(p_destination_card,''),'\\D','','g'))<>16
+  IF length(regexp_replace(coalesce(p_destination_card,''),'\D','','g'))<>16
      OR nullif(trim(p_destination_name),'') IS NULL THEN
     RAISE EXCEPTION 'invalid_topup_destination';
   END IF;
   UPDATE public.daberna_topup_settings
-  SET destination_card=regexp_replace(p_destination_card,'\\s','','g'),
+  SET destination_card=regexp_replace(p_destination_card,'\s','','g'),
       destination_name=trim(p_destination_name),updated_at=now(),updated_by=v_admin
   WHERE singleton=true;
   PERFORM public.daberna_admin_audit_write('topup_destination_updated','wallet_topup','settings',NULL,
-    jsonb_build_object('card_last_four',right(regexp_replace(p_destination_card,'\\D','','g'),4)));
+    jsonb_build_object('card_last_four',right(regexp_replace(p_destination_card,'\D','','g'),4)));
   RETURN jsonb_build_object('ok',true);
 END;
 $$;
