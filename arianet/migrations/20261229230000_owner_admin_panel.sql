@@ -240,7 +240,7 @@ CREATE OR REPLACE FUNCTION public.daberna_admin_wallet_adjust(
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, auth, pg_temp
 AS $$
-DECLARE v_uid uuid; v_target uuid; v_type text; v_key text;
+DECLARE v_uid uuid; v_target uuid; v_type text; v_key text; v_balance numeric(12,2);
 BEGIN
   v_uid:=public.daberna_admin_require();
   IF p_amount IS NULL OR p_amount=0 OR abs(p_amount)>1000000000 THEN RAISE EXCEPTION 'invalid_amount'; END IF;
@@ -252,9 +252,10 @@ BEGIN
   UPDATE public.profiles
     SET wallet_balance=wallet_balance+p_amount
     WHERE id=v_target AND wallet_balance+p_amount>=0
-    RETURNING wallet_balance INTO STRICT p_amount;
+    RETURNING wallet_balance INTO v_balance;
+  IF NOT FOUND THEN RAISE EXCEPTION 'insufficient_wallet_balance'; END IF;
   INSERT INTO public.wallet_transactions(user_id,room_id,transaction_type,amount,balance_after,idempotency_key,description)
-  VALUES(v_target,NULL,v_type,p_amount,p_amount,v_key,trim(p_reason));
+  VALUES(v_target,NULL,v_type,p_amount,v_balance,v_key,trim(p_reason));
   PERFORM public.daberna_admin_audit_write('wallet_adjust', 'player',p_player_id::text,p_reason,
     jsonb_build_object('amount',p_amount,'transaction_type',v_type));
   RETURN jsonb_build_object('ok',true,'player_id',p_player_id,'amount',p_amount);
