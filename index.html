@@ -747,7 +747,7 @@ footer{padding-top:18px;color:#e7d5b5}
     <div class="topup-notice">ساعت واریز وجه از ساعت ۹ صبح لغایت ۲۴ (۱۲ شب) است.</div>
     <div class="topup-muted">حداقل شارژ ۵۰۰٬۰۰۰ تومان و حداکثر ۱۰٬۰۰۰٬۰۰۰ تومان است. موجودی فقط پس از بررسی و تأیید مدیر افزایش می‌یابد.</div>
     <form id="walletTopupForm" class="topup-form">
-      <div><label for="topupAmount">مبلغ واریزی (تومان)</label><input id="topupAmount" type="number" inputmode="numeric" min="500000" max="10000000" step="1" placeholder="مثلاً ۵۰۰۰۰۰" required></div>
+      <div><label for="topupAmount">مبلغ واریزی (تومان)</label><input id="topupAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="مثلاً ۵۰۰۰۰۰" required></div>
       <div><label for="topupSourceLast4">چهار رقم آخر کارت مبدأ</label><input id="topupSourceLast4" type="text" inputmode="numeric" maxlength="4" pattern="[0-9۰-۹٠-٩]{4}" placeholder="۱۲۳۴" required></div>
       <div><label for="topupReference">شماره پیگیری / مرجع انتقال</label><input id="topupReference" type="text" maxlength="100" autocomplete="off" placeholder="شماره درج‌شده در رسید بانکی" required></div>
       <div><label for="topupReceipt">تصویر رسید یا فایل PDF (اختیاری، حداکثر ۵ مگابایت)</label><input id="topupReceipt" type="file" accept="image/jpeg,image/png,application/pdf"></div>
@@ -1123,7 +1123,8 @@ async function uploadTopupReceipt(file){
   if(!allowed.includes(file.type))throw new Error('فقط تصویر JPG، PNG یا فایل PDF قابل بارگذاری است.');
   if(file.size>5*1024*1024)throw new Error('حجم رسید نباید بیشتر از ۵ مگابایت باشد.');
   const ext=file.type==='image/jpeg'?'jpg':file.type==='image/png'?'png':'pdf';
-  const path=currentUser.id+'/'+crypto.randomUUID()+'.'+ext;
+  const fileId=window.crypto?.randomUUID?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));
+  const path=currentUser.id+'/'+fileId+'.'+ext;
   const {data,error}=await topupStorageClient().storage.from(TOPUP_RECEIPT_BUCKET).upload(path,file,{upsert:false,contentType:file.type});
   if(error)throw error;
   return data.path;
@@ -1133,7 +1134,7 @@ $('walletTopupForm')?.addEventListener('submit',async e=>{
   const button=$('topupSubmitBtn'),status=$('topupFormStatus');
   button.disabled=true;status.textContent='در حال ثبت درخواست…';
   try{
-    const amount=Number(topupAsciiDigits($('topupAmount').value));
+    const amount=Number(topupAsciiDigits($('topupAmount').value).replace(/[\\s,٬]/g,''));
     const last4=topupAsciiDigits($('topupSourceLast4').value).replace(/\\D/g,'');
     const reference=$('topupReference').value.trim();
     if(!Number.isInteger(amount)||amount<500000||amount>10000000)throw new Error('مبلغ باید بین ۵۰۰٬۰۰۰ تا ۱۰٬۰۰۰٬۰۰۰ تومان باشد.');
