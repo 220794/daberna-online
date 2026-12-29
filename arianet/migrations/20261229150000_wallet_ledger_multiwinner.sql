@@ -45,8 +45,9 @@ CREATE POLICY "Room members can read room winners"
 REVOKE ALL ON public.daberna_room_winners FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.daberna_room_winners TO authenticated;
 
--- The profile table is public for player identity/statistics, but the wallet is not.
--- Re-grant only the columns needed by the client; wallet_balance is available only through get_my_wallet().
+-- Preserve SELECT compatibility for the currently-live frontend while restricting writes.
+-- The wallet column is read through get_my_wallet() by the new client; final SELECT privacy
+-- hardening must be promoted together with the production frontend to avoid breaking old clients.
 DROP POLICY IF EXISTS "Authenticated users can view player profiles" ON public.profiles;
 CREATE POLICY "Authenticated users can view player profiles"
   ON public.profiles FOR SELECT TO authenticated USING (true);
@@ -55,8 +56,7 @@ CREATE POLICY "Players can update their own profile"
   ON public.profiles FOR UPDATE TO authenticated
   USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
 REVOKE ALL ON public.profiles FROM PUBLIC, anon, authenticated;
-GRANT SELECT (id, username, avatar_url, created_at, games_count, wins_count, player_id)
-  ON public.profiles TO authenticated;
+GRANT SELECT ON public.profiles TO authenticated;
 GRANT UPDATE (username) ON public.profiles TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.wallet_post_transaction(
