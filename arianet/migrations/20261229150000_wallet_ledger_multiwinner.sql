@@ -94,7 +94,7 @@ BEGIN
 
   -- Lock the user's wallet row before checking idempotency. This serializes
   -- concurrent retries for the same user and prevents duplicate debits.
-  SELECT wallet_balance INTO v_balance
+  SELECT COALESCE(wallet_balance,0)::numeric(12,2) INTO v_balance
   FROM public.profiles WHERE id = p_user_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'wallet_profile_not_found'; END IF;
 
