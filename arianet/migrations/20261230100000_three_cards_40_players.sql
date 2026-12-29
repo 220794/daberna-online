@@ -69,10 +69,14 @@ $$;
 REVOKE ALL ON FUNCTION public.generate_daberna_card() FROM PUBLIC, anon, authenticated;
 
 -- Preserve existing waiting rooms and give their current members two additional cards.
-UPDATE public.daberna_room_members
-SET card = card || public.generate_daberna_card() || public.generate_daberna_card()
-WHERE jsonb_typeof(card) = 'array'
-  AND jsonb_array_length(card) = 3;
+UPDATE public.daberna_room_members m
+SET card = m.card || public.generate_daberna_card() || public.generate_daberna_card()
+WHERE jsonb_typeof(m.card) = 'array'
+  AND jsonb_array_length(m.card) = 3
+  AND EXISTS (
+    SELECT 1 FROM public.daberna_rooms r
+    WHERE r.id = m.room_id AND r.status = 'waiting'
+  );
 
 -- Increase the enforced capacity, not merely the displayed value.
 DO $$
