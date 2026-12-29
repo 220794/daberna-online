@@ -478,6 +478,59 @@ GRANT EXECUTE ON FUNCTION public.daberna_worker_claim(
 
 -- The worker processes each call only after its own 30-second deadline. It marks
 -- that number for everyone at once, then settles every newly-complete card in one batch.
+CREATE OR REPLACE FUNCTION public.daberna_worker_claim(
+  p_room_id uuid,
+  p_expected_next_draw_at timestamptz,
+  p_expected_worker_wake_at timestamptz,
+  p_token text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, private, extensions, pg_temp
+AS $$
+DECLARE
+  v_room public.daberna_rooms%rowtype;
+  v_hash text;
+  v_now timestamptz;
+  v_claimed boolean := false;
+BEGIN
+  SELECT token_hash INTO v_hash FROM private.daberna_worker_config WHERE singleton=true;
+  IF v_hash IS NULL OR encode(extensions.digest(convert_to(coalesce(p_token,''),'UTF8'),'sha256'),'hex')<>v_hash THEN
+    RAISE EXCEPTION 'worker_unauthorized';
+  END IF;
+
+  SELECT * INTO v_room FROM public.daberna_rooms WHERE id=p_room_id FOR UPDATE;
+  v_now := clock_timestamp();
+  IF NOT FOUND OR v_room.status<>'playing'
+    OR v_room.next_draw_at IS DISTINCT FROM p_expected_next_draw_at
+    OR v_room.worker_wake_at IS DISTINCT FROM p_expected_worker_wake_at THEN
+    RETURN jsonb_build_object('claimed',false,'reason','stale_schedule');
+  END IF;
+
+  DELETE FROM private.daberna_worker_leases
+  WHERE room_id=p_room_id AND claimed_until<=v_now-interval '1 day';
+
+  INSERT INTO private.daberna_worker_leases(room_id,expected_worker_wake_at,claimed_until)
+  VALUES (p_room_id,p_expected_worker_wake_at,v_now+interval '9 seconds')
+  ON CONFLICT (room_id,expected_worker_wake_at) DO UPDATE
+    SET claimed_until=EXCLUDED.claimed_until
+    WHERE private.daberna_worker_leases.claimed_until<=v_now
+  RETURNING true INTO v_claimed;
+
+  IF NOT coalesce(v_claimed,false) THEN
+    RETURN jsonb_build_object('claimed',false,'reason','already_claimed');
+  END IF;
+
+  RETURN jsonb_build_object(
+    'claimed',true,
+    'wait_ms',greatest(0,ceil(extract(epoch FROM(v_room.worker_wake_at-v_now))*1000)::integer)
+  );
+END;
+$$;
+REVOKE ALL ON FUNCTION public.daberna_worker_claim(uuid,timestamptz,timestamptz,text) FROM PUBLIC, authenticated;
+GRANT EXECUTE ON FUNCTION public.daberna_worker_claim(uuid,timestamptz,timestamptz,text) TO anon;
+
 CREATE OR REPLACE FUNCTION public.daberna_worker_tick(
   p_room_id uuid,
   p_expected_next_draw_at timestamptz,
@@ -492,7 +545,7 @@ AS $$
 DECLARE
   v_room public.daberna_rooms%rowtype;
   v_hash text;
-  v_now timestamptz := clock_timestamp();
+  v_now timestamptz;
   v_call record;
   v_number integer;
   v_settlement_number integer;
@@ -519,6 +572,7 @@ BEGIN
   END IF;
 
   SELECT * INTO v_room FROM public.daberna_rooms WHERE id=p_room_id FOR UPDATE;
+  v_now := clock_timestamp();
   IF NOT FOUND OR v_room.status<>'playing'
     OR v_room.next_draw_at IS DISTINCT FROM p_expected_next_draw_at
     OR v_room.worker_wake_at IS DISTINCT FROM p_expected_worker_wake_at THEN
