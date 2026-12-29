@@ -83,14 +83,16 @@ BEGIN
     RAISE EXCEPTION 'invalid_wallet_transaction_type';
   END IF;
 
+  -- Lock the user's wallet row before checking idempotency. This serializes
+  -- concurrent retries for the same user and prevents duplicate debits.
+  SELECT wallet_balance INTO v_balance
+  FROM public.profiles WHERE id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'wallet_profile_not_found'; END IF;
+
   SELECT balance_after INTO v_existing
   FROM public.wallet_transactions
   WHERE idempotency_key = p_idempotency_key AND user_id = p_user_id;
   IF FOUND THEN RETURN v_existing; END IF;
-
-  SELECT wallet_balance INTO v_balance
-  FROM public.profiles WHERE id = p_user_id FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'wallet_profile_not_found'; END IF;
   IF v_balance + p_amount < 0 THEN RAISE EXCEPTION 'insufficient_funds'; END IF;
 
   v_balance := (v_balance + p_amount)::numeric(12,2);
@@ -533,7 +535,15 @@ BEGIN
         SELECT 1 FROM jsonb_array_elements(m.card) r(row_data)
         CROSS JOIN jsonb_array_elements(r.row_data) c(cell)
         WHERE c.cell<>'null'::jsonb
-          AND NOT ((c.cell #>> '{}')::integer=ANY(m.marks))
+          AND NOT (
+            (c.cell #>> '{}')::integer=ANY(m.marks)
+            AND EXISTS (
+              SELECT 1 FROM public.daberna_room_calls matured_call
+              WHERE matured_call.room_id=p_room_id
+                AND matured_call.number=(c.cell #>> '{}')::integer
+                AND matured_call.auto_processed_at IS NOT NULL
+            )
+          )
       );
 
     v_winner_count:=COALESCE(cardinality(v_winners),0);
