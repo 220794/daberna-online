@@ -1248,13 +1248,8 @@ function normalizeHallCode(value){
 function renderOnlineHall(){
   const query=normalizeHallCode($('joinRoomCode').value);
   const mine=onlineMyRoom;
-  if(mine){
-    $('myRoomCard').classList.remove('hidden');
-    $('myRoomCard').innerHTML='<div class="hall-room-top"><span class="hall-room-code">میز ساخته‌شده شما · '+fa(mine.code)+'</span><span class="hall-room-status">میزبان</span></div><div class="hall-room-details"><div><b>'+fa(Number(mine.players_count)||1)+' نفر</b><small>بازیکنان حاضر</small></div><div><b>۲۰ نفر</b><small>ظرفیت میز</small></div><div><b>'+fa(Number(mine.entry_fee||0).toLocaleString('en-US'))+' تومان</b><small>ورودی هر کارت</small></div></div><button class="hall-delete-button" type="button" data-delete-my-room>حذف میز من</button>';
-  }else{
-    $('myRoomCard').classList.add('hidden');
-    $('myRoomCard').innerHTML='';
-  }
+  $('myRoomCard').classList.add('hidden');
+  $('myRoomCard').innerHTML='';
   const rooms=onlineHallRooms.filter(room=>!query||String(room.code).includes(query));
   $('hallRoomCount').textContent=fa(rooms.length)+' میز فعال';
   if(!rooms.length){
