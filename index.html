@@ -579,6 +579,14 @@ footer{padding-top:18px;color:#e7d5b5}
 }
 @keyframes luxuryFloat{from{opacity:.4;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 
+
+/* Live hall directory */
+#onlineLobby{max-width:760px;margin:22px auto;padding:clamp(16px,4vw,26px);background:linear-gradient(155deg,#fffdf8,#f7ead7);border:1px solid #d9b66f;border-radius:24px;box-shadow:0 8px 0 #5b1930,0 20px 45px #16050d55}
+.hall-heading{text-align:center;margin-bottom:20px}.hall-eyebrow{font-size:10px;letter-spacing:2px;color:#a77a36;font-weight:900}.hall-heading h2{font-size:25px;margin:6px 0;color:#681b38}.hall-heading .muted{margin:0 auto;max-width:430px}
+.hall-search{padding:15px;border:1px solid #e0c995;border-radius:17px;background:linear-gradient(145deg,#fff9ee,#f4e4c9);box-shadow:0 4px 0 #ead8bd;margin-bottom:20px}.hall-search label{font-weight:900;color:#681b38}.hall-search-row{display:flex;gap:9px}.hall-search-row input{min-width:0;text-align:center;letter-spacing:3px;font-size:18px;font-weight:900}.hall-search-row button{min-width:94px}
+.hall-list-heading{display:flex;align-items:center;gap:10px;margin:4px 0 12px}.hall-list-heading h2{margin:0;font-size:17px;flex:1}.hall-list-heading>span{font-size:11px;color:#80636d;font-weight:800}.hall-refresh{width:42px;height:40px;padding:4px;font-size:22px}
+.hall-rooms{display:grid;grid-template-columns:1fr;gap:12px;margin:0 0 18px}.hall-room{padding:14px;border:1px solid #d9bd87;border-bottom:4px solid #a77a36;border-radius:17px;background:linear-gradient(145deg,#fffdf8,#f7ead8);box-shadow:0 5px 13px #4b102815}.hall-room-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.hall-room-code{font-size:17px;font-weight:900;color:#681b38;letter-spacing:1px}.hall-room-status{padding:6px 9px;border-radius:9px;background:#e8f1e7;color:#386044;font-size:10px;font-weight:900}.hall-room-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.hall-room-details>div{padding:9px 5px;border:1px solid #ead9bd;border-radius:11px;background:#fffaf2;text-align:center;min-width:0}.hall-room-details b{display:block;color:#681b38;font-size:14px;white-space:nowrap}.hall-room-details small{display:block;color:#80636d;font-size:10px;margin-top:3px}.hall-join-button{width:100%;margin-top:11px;min-height:43px}.hall-empty{padding:22px 16px;text-align:center;border:1px dashed #c9a96d;border-radius:17px;color:#80636d;background:#fffaf2;font-size:12px;line-height:2}.hall-empty b{display:block;color:#741b3d;font-size:14px;margin-bottom:4px}.hall-create{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:14px;border-top:1px solid #e5d4b4;color:#80636d;font-size:12px}.hall-create button{white-space:nowrap}
+@media(max-width:420px){#onlineLobby{margin:12px 8px;padding:15px 11px}.hall-room{padding:11px}.hall-room-details{gap:4px}.hall-room-details>div{padding:8px 3px}.hall-room-details b{font-size:12px}.hall-room-details small{font-size:9px}.hall-create{align-items:stretch;flex-direction:column}.hall-create button{width:100%}.hall-search-row button{min-width:82px}}
 </style>
 </head>
 <body>
@@ -687,13 +695,15 @@ footer{padding-top:18px;color:#e7d5b5}
 </section>
 
 <section class="panel hidden" id="onlineLobby">
-  <h2>تالار دبرنا</h2>
-  <div class="muted">یک میز خصوصی بساز یا با کد پنج‌رقمی به میز دوستانت بپیوند. ظرفیت هر میز ۲۰ نفر است.</div>
-  <div class="hall-summary"><span>کد میز: ۵ رقم</span><span>ظرفیت میز: ۲۰ بازیکن</span></div>
-  <div class="hall-toolbar" id="onlineCreateJoin">
-    <button id="createRoomBtn" type="button">＋ ساخت میز جدید</button>
-    <div class="field"><label for="joinRoomCode">کد میز دوستان</label><input id="joinRoomCode" maxlength="5" inputmode="numeric" pattern="[0-9۰-۹٠-٩]{5}" placeholder="مثلاً ۱۲۳۴۵" autocomplete="off"></div>
-    <button id="joinRoomBtn" type="button">پیوستن</button>
+  <div id="hallDirectory">
+    <div class="hall-heading"><span class="hall-eyebrow">CAFE RASHEN · LIVE HALL</span><h2>پیوستن به مسابقه</h2><p class="muted">شماره میز را جستجو کن یا از میان میزهای آماده، یکی را انتخاب کن.</p></div>
+    <div class="hall-search">
+      <label for="joinRoomCode">جستجوی شماره میز</label>
+      <div class="hall-search-row"><input id="joinRoomCode" maxlength="6" inputmode="numeric" pattern="[0-9۰-۹٠-٩]{6}" placeholder="شماره ۶ رقمی میز" autocomplete="off"><button id="hallSearchBtn" type="button">جستجو</button></div>
+    </div>
+    <div class="hall-list-heading"><h2>میزهای ساخته‌شده</h2><span id="hallRoomCount">۰ میز فعال</span><button id="hallRefreshBtn" class="hall-refresh" type="button" aria-label="تازه‌سازی فهرست">↻</button></div>
+    <div class="hall-rooms" id="hallRooms"><div class="hall-empty">در حال دریافت فهرست میزها…</div></div>
+    <div class="hall-create"><span>دوست داری میز خودت را بسازی؟</span><button id="createRoomBtn" type="button">＋ ساخت میز جدید</button></div>
   </div>
   <div class="rule hidden" id="onlineRoomInfo"></div>
   <div class="row hidden" id="onlineRoomActions">
@@ -1106,7 +1116,7 @@ registerForm.addEventListener('submit',async e=>{
 
 
 /* Private online rooms */
-let onlineRoomId=null,onlineRoomCode='',onlinePollTimer=null,onlineState=null,onlinePollBusy=false,onlineSeenCalls=new Set(),onlineClient=null,onlineChannel=null,onlineCoordinatorId=null,onlineDrawTimeout=null,onlineAutoTimers=new Map();
+let onlineRoomId=null,onlineRoomCode='',onlinePollTimer=null,onlineState=null,onlinePollBusy=false,onlineSeenCalls=new Set(),onlineClient=null,onlineChannel=null,onlineCoordinatorId=null,onlineDrawTimeout=null,onlineAutoTimers=new Map(),onlineHallRefreshTimer=null,onlineHallRooms=[];
 function onlineRpc(name,args={}){
   if(!currentSession?.access_token)throw new Error('ابتدا وارد حساب کاربری شو.');
   return fetch(BAAS_URL+'/rest/v1/rpc/'+name,{
@@ -1136,11 +1146,12 @@ function onlineRpc(name,args={}){
   });
 }
 function openOnlineLobby(){
-  clearInterval(onlinePollTimer);onlinePollTimer=null;clearTimeout(onlineDrawTimeout);onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();if(onlineClient&&onlineChannel)onlineClient.removeChannel(onlineChannel).catch(()=>{});onlineChannel=null;onlineRoomId=null;onlineRoomCode='';onlineState=null;onlineSeenCalls.clear();
+  clearInterval(onlinePollTimer);onlinePollTimer=null;clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;clearTimeout(onlineDrawTimeout);onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();if(onlineClient&&onlineChannel)onlineClient.removeChannel(onlineChannel).catch(()=>{});onlineChannel=null;onlineRoomId=null;onlineRoomCode='';onlineState=null;onlineSeenCalls.clear();
   $('homeLobby').classList.add('hidden');$('settingsPanel').classList.add('hidden');$('setup').classList.add('hidden');$('game').classList.add('hidden');$('profilePanel').classList.add('hidden');$('onlineGame').classList.add('hidden');
-  $('onlineLobby').classList.remove('hidden');$('onlineBackBtn').classList.remove('hidden');$('onlineCreateJoin').classList.remove('hidden');$('onlineRoomActions').classList.add('hidden');
-  $('onlineRoomInfo').classList.add('hidden');$('onlinePlayersTitle').classList.add('hidden');$('onlinePlayers').innerHTML='';
-  $('onlineLobbyStatus').textContent='برای شروع، میز بساز یا کد میز دوستت را وارد کن.';
+  $('onlineLobby').classList.remove('hidden');$('hallDirectory').classList.remove('hidden');$('onlineBackBtn').classList.remove('hidden');$('onlineRoomActions').classList.add('hidden');
+  $('onlineRoomInfo').classList.add('hidden');$('onlinePlayersTitle').classList.add('hidden');$('onlinePlayers').innerHTML='';$('joinRoomCode').value='';
+  $('onlineLobbyStatus').textContent='فهرست میزهای آماده به‌روز می‌شود.';
+  refreshOnlineHall();onlineHallRefreshTimer=setInterval(refreshOnlineHall,10000);
 }
 function onlineConnectRealtime(){
   clearInterval(onlinePollTimer);onlinePollTimer=null;
@@ -1211,35 +1222,65 @@ function onlineScheduleCoordinator(){
   clearTimeout(onlineDrawTimeout);onlineDrawTimeout=null;
   onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();
 }
+function normalizeHallCode(value){
+  return String(value||'').trim().replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+}
+function renderOnlineHall(){
+  const query=normalizeHallCode($('joinRoomCode').value);
+  const rooms=onlineHallRooms.filter(room=>!query||String(room.code).includes(query));
+  $('hallRoomCount').textContent=fa(rooms.length)+' میز فعال';
+  if(!rooms.length){
+    $('hallRooms').innerHTML='<div class="hall-empty"><b>'+(query?'میزی با این شماره پیدا نشد':'هنوز میزی ساخته نشده است')+'</b>'+(query?'شماره را بررسی کن یا فهرست را تازه‌سازی کن.':'اولین میز را بساز و دوستانت را دعوت کن.')+'</div>';
+    return;
+  }
+  $('hallRooms').innerHTML=rooms.map(room=>{
+    const code=String(room.code||'').replace(/[^0-9]/g,'');
+    const count=Number(room.players_count)||0,remaining=Math.max(0,Number(room.remaining)||0),fee=Number(room.entry_fee)||0;
+    const feeLabel=fee>0?fa(fee.toLocaleString('en-US'))+' تومان':'رایگان';
+    return '<article class="hall-room"><div class="hall-room-top"><span class="hall-room-code">میز '+fa(code)+'</span><span class="hall-room-status">آماده پیوستن</span></div><div class="hall-room-details"><div><b>'+fa(count)+' نفر</b><small>بازیکنان واردشده</small></div><div><b>'+fa(remaining)+' نفر</b><small>ظرفیت باقی‌مانده</small></div><div><b>'+feeLabel+'</b><small>مبلغ ورودی</small></div></div><button class="hall-join-button" type="button" data-join-room="'+code+'">پیوستن به میز</button></article>';
+  }).join('');
+}
+async function refreshOnlineHall(){
+  if(!currentSession?.access_token||onlineRoomId)return;
+  try{
+    const result=await onlineRpc('list_daberna_open_rooms',{});
+    onlineHallRooms=Array.isArray(result)?result:(Array.isArray(result?.rooms)?result.rooms:[]);
+    renderOnlineHall();
+  }catch(error){
+    $('hallRooms').innerHTML='<div class="hall-empty"><b>دریافت میزها ناموفق بود</b>اتصال را بررسی کن و دوباره تلاش کن.</div>';
+    $('onlineLobbyStatus').textContent=error.message||'فهرست میزها بارگذاری نشد.';
+  }
+}
 async function createOnlineRoom(){
-  const b=$('createRoomBtn');b.disabled=true;$('onlineLobbyStatus').textContent='در حال ساخت میز...';
+  clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;$('hallDirectory').classList.add('hidden');
+  const b=$('createRoomBtn');if(b)b.disabled=true;$('onlineLobbyStatus').textContent='در حال ساخت میز...';
   try{
     const result=await onlineRpc('create_daberna_room',{p_card:makeCard()});
     onlineRoomId=result.room_id;onlineRoomCode=result.code;
     $('onlineBackBtn').classList.add('hidden');
-    $('onlineCreateJoin').classList.add('hidden');$('onlineRoomActions').classList.remove('hidden');
+    $('onlineRoomActions').classList.remove('hidden');
     $('onlineRoomInfo').classList.remove('hidden');$('onlinePlayersTitle').classList.remove('hidden');
     $('onlineLobbyStatus').textContent='میز ساخته شد؛ کد را برای دوستانت بفرست.';
     onlineConnectRealtime();
   }catch(e){$('onlineLobbyStatus').textContent=e.message||'ساخت میز ناموفق بود.';}
-  finally{b.disabled=false;}
+  finally{if(b)b.disabled=false;}
 }
-async function joinOnlineRoom(){
-  const b=$('joinRoomBtn');
-  const rawCode=$('joinRoomCode').value.trim();
-  const code=rawCode.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-  if(!/^\d{5}$/.test(code)){ $('onlineLobbyStatus').textContent='کد میز باید دقیقاً ۵ رقم باشد.';return; }
-  b.disabled=true;$('onlineLobbyStatus').textContent='در حال پیوستن به میز...';
+async function joinOnlineRoom(rawCode='',button=null){
+  const b=button||$('hallSearchBtn');
+  const code=normalizeHallCode(rawCode||$('joinRoomCode').value);
+  if(!/^[0-9]{6}$/.test(code)){$('onlineLobbyStatus').textContent='شماره میز باید دقیقاً ۶ رقم باشد.';return;}
+  clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;$('hallDirectory').classList.add('hidden');
+  if(b)b.disabled=true;$('onlineLobbyStatus').textContent='در حال پیوستن به میز...';
   try{
     const result=await onlineRpc('join_daberna_room',{p_code:code,p_card:makeCard()});
     onlineRoomId=result.room_id;onlineRoomCode=result.code;
     $('onlineBackBtn').classList.add('hidden');
-    $('onlineCreateJoin').classList.add('hidden');$('onlineRoomActions').classList.remove('hidden');
+    $('onlineRoomActions').classList.remove('hidden');
     $('onlineRoomInfo').classList.remove('hidden');$('onlinePlayersTitle').classList.remove('hidden');
     $('onlineLobbyStatus').textContent='به میز پیوستی؛ منتظر شروع میزبان بمان.';
     onlineConnectRealtime();
-  }catch(e){$('onlineLobbyStatus').textContent=e.message||'پیوستن به میز انجام نشد.';}
-  finally{b.disabled=false;}
+  }catch(e){$('hallDirectory').classList.remove('hidden');$('onlineLobbyStatus').textContent=e.message||'پیوستن به میز انجام نشد.';}
+  finally{if(b)b.disabled=false;}
 }
 function renderOnlineState(state){
   onlineState=state;
@@ -1304,14 +1345,17 @@ async function leaveOnlineRoom(){
   try{
     await onlineRpc('leave_daberna_room',{p_room_id:onlineRoomId});
     clearInterval(onlinePollTimer);onlinePollTimer=null;onlineRoomId=null;
-    $('onlineLobby').classList.add('hidden');$('onlineGame').classList.add('hidden');$('homeLobby').classList.remove('hidden');
+    clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;$('onlineLobby').classList.add('hidden');$('onlineGame').classList.add('hidden');$('homeLobby').classList.remove('hidden');
   }catch(e){$('onlineLobbyStatus').textContent=e.message||'خروج از میز انجام نشد.';}
   finally{if(b)b.disabled=false;}
 }
 $('openOnlineBtn').addEventListener('click',openOnlineLobby);
-$('onlineBackBtn').addEventListener('click',()=>{$('onlineLobby').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
+$('onlineBackBtn').addEventListener('click',()=>{clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;$('onlineLobby').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
+$('hallSearchBtn').addEventListener('click',()=>{renderOnlineHall();const code=normalizeHallCode($('joinRoomCode').value);if(code&&!/^[0-9]{6}$/.test(code))$('onlineLobbyStatus').textContent='شماره میز باید دقیقاً ۶ رقم باشد.';else if(code&&onlineHallRooms.some(room=>String(room.code)===code))$('onlineLobbyStatus').textContent='میز پیدا شد؛ برای ورود روی «پیوستن به میز» بزن.';else if(code)$('onlineLobbyStatus').textContent='میز بازی با این شماره در فهرست میزهای آماده پیدا نشد.';});
+$('joinRoomCode').addEventListener('input',renderOnlineHall);
+$('hallRefreshBtn').addEventListener('click',refreshOnlineHall);
+$('hallRooms').addEventListener('click',e=>{const b=e.target.closest('[data-join-room]');if(!b)return;joinOnlineRoom(b.dataset.joinRoom,b);});
 $('createRoomBtn').addEventListener('click',createOnlineRoom);
-$('joinRoomBtn').addEventListener('click',joinOnlineRoom);
 $('onlineStartBtn').addEventListener('click',startOnlineRoom);
 $('onlineLeaveBtn').addEventListener('click',leaveOnlineRoom);
 $('onlineReturnGameBtn').addEventListener('click',()=>{$('onlineLobby').classList.add('hidden');$('onlineGame').classList.remove('hidden');});
