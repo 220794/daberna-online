@@ -906,37 +906,73 @@ const u=['','یک','دو','سه','چهار','پنج','شش','هفت','هشت','�
 const t=['','','بیست','سی','چهل','پنجاه','شصت','هفتاد','هشتاد','نود'];
 if(n<20)return u[n];const ten=Math.floor(n/10),one=n%10;return t[ten]+(one?' و '+u[one]:'');
 }
-let numberAudioReady=false,numberAudioLoading=null;
+const NUMBER_AUDIO_BUCKET='daberna-number-audio';
+let numberAudioReady=false,numberAudioLoading=null,numberAudioClient=null;
+let numberAudioQueue=[],numberAudioPlaying=false,numberAudioCurrent=null;
+function numberAudioUrl(n){
+  if(!numberAudioClient)throw new Error('سرویس فایل‌های صوتی آماده نیست.');
+  const filename=String(n).padStart(3,'0')+'.wav';
+  const result=numberAudioClient.storage.from(NUMBER_AUDIO_BUCKET).getPublicUrl(filename);
+  if(!result?.data?.publicUrl)throw new Error('نشانی فایل صوتی '+filename+' ساخته نشد.');
+  return result.data.publicUrl;
+}
+function playNextNumberAudio(){
+  if(numberAudioPlaying||!numberAudioQueue.length||!numberAudioReady)return;
+  const n=numberAudioQueue.shift();
+  let audio;
+  try{audio=new Audio(numberAudioUrl(n));}
+  catch(error){
+    console.warn('Number audio URL failed',error);
+    const status=$('soundStatus');if(status)status.textContent='فایل صوتی عدد '+fa(n)+' در دسترس نیست.';
+    playNextNumberAudio();return;
+  }
+  numberAudioCurrent=audio;numberAudioPlaying=true;audio.preload='auto';audio.volume=1;
+  const finish=()=>{
+    if(numberAudioCurrent!==audio)return;
+    numberAudioCurrent=null;numberAudioPlaying=false;playNextNumberAudio();
+  };
+  audio.addEventListener('ended',finish,{once:true});
+  audio.addEventListener('error',()=>{
+    console.warn('Number audio failed to load or play:',n);
+    const status=$('soundStatus');if(status)status.textContent='پخش فایل صوتی عدد '+fa(n)+' ناموفق بود.';
+    finish();
+  },{once:true});
+  audio.play().catch(error=>{
+    console.warn('Number audio playback blocked:',error);
+    const status=$('soundStatus');if(status)status.textContent='برای فعال‌شدن صدای اعداد، یک‌بار دکمه شروع بازی را لمس کن.';
+    finish();
+  });
+}
 async function prepareNumberAudio(){
   if(numberAudioReady)return true;
   if(numberAudioLoading)return numberAudioLoading;
   numberAudioLoading=(async()=>{
-    if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){
-      throw new Error('مرورگر از پخش گفتار پشتیبانی نمی‌کند.');
-    }
+    if(!window.supabase?.createClient)throw new Error('کتابخانه Storage بارگذاری نشده است.');
+    numberAudioClient=window.supabase.createClient(BAAS_URL,BAAS_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+    const first=numberAudioUrl(1);
+    if(!first)throw new Error('فایل‌های صوتی در دسترس نیستند.');
     numberAudioReady=true;
+    const warmup=new Audio(first);warmup.muted=true;warmup.preload='auto';
+    warmup.play().then(()=>{warmup.pause();warmup.currentTime=0;warmup.muted=false;}).catch(()=>{});
     return true;
   })().catch(error=>{
-    console.warn('Persian number speech unavailable',error);
+    console.warn('Recorded Persian number audio unavailable',error);
     const status=$('soundStatus');
-    if(status)status.textContent=error.message||'صدای اعداد در این مرورگر در دسترس نیست.';
-    numberAudioLoading=null;
+    if(status)status.textContent=error.message||'صدای ضبط‌شده اعداد در دسترس نیست.';
+    numberAudioLoading=null;numberAudioReady=false;numberAudioClient=null;
     return false;
   });
   return numberAudioLoading;
 }
-function speakNumber(n){
-  if(!numberAudioReady)return;
-  const utterance=new SpeechSynthesisUtterance('عدد '+numberWords(n));
-  utterance.lang='fa-IR';
-  utterance.rate=.88;
-  utterance.pitch=1;
-  const voices=window.speechSynthesis.getVoices();
-  const persianVoice=voices.find(v=>/^fa(-|_)/i.test(v.lang));
-  if(persianVoice)utterance.voice=persianVoice;
-  window.speechSynthesis.speak(utterance);
+function announceNumber(n){
+  if(!Number.isInteger(Number(n))||Number(n)<1||Number(n)>90)return;
+  const value=Number(n);
+  if(!numberAudioReady){
+    prepareNumberAudio().then(ok=>{if(ok){numberAudioQueue.push(value);playNextNumberAudio();}});
+    return;
+  }
+  numberAudioQueue.push(value);playNextNumberAudio();
 }
-function announceNumber(n){speakNumber(n)}
 function playNote(freq,when,duration,volume=.04,type='triangle'){
 if(!audioCtx)return;const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(volume,when+.025);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(when);osc.stop(when+duration+.03);
 }
@@ -984,7 +1020,7 @@ function stopMusic(){if(anthemAudio){anthemAudio.pause();anthemAudio.currentTime
 function start(){clearInterval(drawTimer);humanAutoMarkTimers.forEach(clearTimeout);humanAutoMarkTimers=[];const audioReady=prepareNumberAudio();const count=+$('cardCount').value;const me=makePlayer($('nickname').value.trim()||'شما',true,count);const bots=Array.from({length:9},(_,i)=>makePlayer('بازیکن آزمایشی '+(i+2),false,1));game={human:me,bots,players:[me,...bots],called:[],over:false};$('setup').classList.add('hidden');$('game').classList.remove('hidden');$('winner').classList.add('hidden');$('status').textContent='قرعه‌کشی هر ۷ ثانیه انجام می‌شود؛ عدد خوانده‌شده را روی کارت خودت لمس کن.';render();startMusic();drawTimer=setInterval(draw,7000);audioReady.then(ok=>{if(!ok&&game&&!game.over)$('status').textContent='مسابقه فعال است؛ پخش صدای اعداد در دسترس نیست.'})}
 function render(){const me=game.human;$('numberBoard').innerHTML=Array.from({length:90},(_,i)=>i+1).map(n=>'<div class="board-cell '+(game.called.includes(n)?'called':'')+'">'+fa(n)+'</div>').join('');const recent=game.called.slice(-5).reverse();$('calledBalls').innerHTML=Array.from({length:5},(_,i)=>recent[i]===undefined?'<span class="ball-placeholder"></span>':'<span class="ball '+(i===0?'latest':'')+'">'+fa(recent[i])+'</span>').join('');$('myCards').innerHTML=me.cards.map((card,i)=>'<div class="player-card"><div class="card-head"><span>کافه راشن · کارت '+fa(i+1)+'</span><span>۱۵ عدد</span></div><div class="card-grid">'+card.flat().map(n=>n===null?'<div class="cell empty"></div>':'<div class="cell '+(me.marks.includes(n)?'marked':'')+'" data-number="'+n+'">'+fa(n)+'</div>').join('')+'</div></div>').join('');}
 function finish(p){game.over=true;clearInterval(drawTimer);stopMusic();humanAutoMarkTimers.forEach(clearTimeout);humanAutoMarkTimers=[];$('winner').classList.remove('hidden');$('winner').innerHTML='<b>🏆 '+p.name+' برنده شد!</b><div class="muted">با تکمیل یک کارت، مسابقه به پایان رسید.</div>';$('status').textContent='مسابقه تمام شد.';render();playPracticeWinnerAudio()}
-function draw(){if(!game||game.over)return;const remaining=Array.from({length:90},(_,i)=>i+1).filter(n=>!game.called.includes(n));if(!remaining.length){clearInterval(drawTimer);$('status').textContent='همه اعداد خوانده شدند.';return}const n=remaining[Math.floor(Math.random()*remaining.length)];game.called.push(n);announceNumber(n);const round=game;const autoMarkTimer=setTimeout(()=>{if(game!==round||round.over)return;const me=round.human;if(me.marks.includes(n))return;me.marks.push(n);me.cards.forEach(card=>{const nums=card.flat().filter(x=>x!==null);if(nums.every(x=>me.marks.includes(x)))me.done=true});render();if(me.done)finish(me);else $('status').textContent='مهلت ۳۰ ثانیه‌ای عدد '+fa(n)+' تمام شد و خودکار علامت خورد.';},30000);humanAutoMarkTimers.push(autoMarkTimer);game.bots.forEach(p=>{if(p.done)return;p.marks.push(n);p.cards.forEach(c=>{const nums=c.flat().filter(x=>x!==null);if(nums.every(x=>p.marks.includes(x)))p.done=true})});render();const winner=game.bots.find(p=>p.done);if(winner)finish(winner);else $('status').textContent='عدد '+fa(n)+' خوانده شد؛ ۳۰ ثانیه برای علامت‌زدن فرصت داری.'}
+function draw(){if(!game||game.over)return;const remaining=Array.from({length:90},(_,i)=>i+1).filter(n=>!game.called.includes(n));if(!remaining.length){clearInterval(drawTimer);$('status').textContent='همه اعداد خوانده شدند.';return}const n=remaining[Math.floor(Math.random()*remaining.length)];game.called.push(n);const round=game;const autoMarkTimer=setTimeout(()=>{if(game!==round||round.over)return;const me=round.human;if(me.marks.includes(n))return;me.marks.push(n);me.cards.forEach(card=>{const nums=card.flat().filter(x=>x!==null);if(nums.every(x=>me.marks.includes(x)))me.done=true});render();if(me.done)finish(me);else $('status').textContent='مهلت ۳۰ ثانیه‌ای عدد '+fa(n)+' تمام شد و خودکار علامت خورد.';},30000);humanAutoMarkTimers.push(autoMarkTimer);game.bots.forEach(p=>{if(p.done)return;p.marks.push(n);p.cards.forEach(c=>{const nums=c.flat().filter(x=>x!==null);if(nums.every(x=>p.marks.includes(x)))p.done=true})});render();announceNumber(n);const winner=game.bots.find(p=>p.done);if(winner)finish(winner);else $('status').textContent='عدد '+fa(n)+' خوانده شد؛ ۳۰ ثانیه برای علامت‌زدن فرصت داری.'}
 $('myCards').addEventListener('click',e=>{const cell=e.target.closest('.cell[data-number]');if(!cell||!game||game.over)return;const n=Number(cell.dataset.number);const me=game.human;if(!game.called.includes(n)||me.marks.includes(n))return;me.marks.push(n);me.cards.forEach(card=>{const nums=card.flat().filter(x=>x!==null);if(nums.every(x=>me.marks.includes(x)))me.done=true});render();if(me.done)finish(me);else $('status').textContent='عدد '+fa(n)+' روی کارت علامت خورد.';});
 $('startBtn').addEventListener('click',start);$('testSoundBtn').addEventListener('click',async()=>{$('status').textContent='در حال بارگذاری صدای اعداد...';if(!await prepareNumberAudio())return;$('status').textContent='آزمایش صدا: یک، بیست و پنج، نود.';[1,25,90].forEach((n,i)=>setTimeout(()=>speakNumber(n),i*2200));});$('musicBtn').addEventListener('click',async()=>{musicOn=!musicOn;$('musicBtn').textContent=musicOn?'♫ موسیقی: روشن':'♫ موسیقی: خاموش';$('musicBtn').setAttribute('aria-pressed',String(musicOn));if(musicOn)await startMusic();else stopMusic()});$('restartBtn').addEventListener('click',()=>{clearInterval(drawTimer);stopMusic();drawTimer=null;humanAutoMarkTimers.forEach(clearTimeout);humanAutoMarkTimers=[];game=null;$('game').classList.add('hidden');$('setup').classList.remove('hidden');});
 
@@ -1323,7 +1359,7 @@ registerForm.addEventListener('submit',async e=>{
 
 
 /* Private online rooms */
-let onlineRoomId=null,onlineRoomCode='',onlinePollTimer=null,onlineState=null,onlinePollBusy=false,onlineSeenCalls=new Set(),onlineClient=null,onlineChannel=null,onlineCoordinatorId=null,onlineDrawTimeout=null,onlineAutoTimers=new Map(),onlineHallRefreshTimer=null,onlineHallRooms=[],onlineMyRoom=null,onlineSelectedEntryFee=50000,roomCreateReturnToRoom=false;
+let onlineRoomId=null,onlineRoomCode='',onlinePollTimer=null,onlineState=null,onlinePollBusy=false,onlineSeenCalls=new Set(),onlineLastRoomStatus=null,onlineClient=null,onlineChannel=null,onlineCoordinatorId=null,onlineDrawTimeout=null,onlineAutoTimers=new Map(),onlineHallRefreshTimer=null,onlineHallRooms=[],onlineMyRoom=null,onlineSelectedEntryFee=50000,roomCreateReturnToRoom=false;
 function onlineRpc(name,args={}){
   if(!currentSession?.access_token)throw new Error('ابتدا وارد حساب کاربری شو.');
   return fetch(BAAS_URL+'/rest/v1/rpc/'+name,{
@@ -1361,7 +1397,7 @@ function onlineRpc(name,args={}){
   });
 }
 function openOnlineLobby(){
-  clearInterval(onlinePollTimer);onlinePollTimer=null;clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;clearTimeout(onlineDrawTimeout);onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();if(onlineClient&&onlineChannel)onlineClient.removeChannel(onlineChannel).catch(()=>{});onlineChannel=null;onlineRoomId=null;onlineRoomCode='';onlineState=null;onlineSeenCalls.clear();
+  clearInterval(onlinePollTimer);onlinePollTimer=null;clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;clearTimeout(onlineDrawTimeout);onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();if(onlineClient&&onlineChannel)onlineClient.removeChannel(onlineChannel).catch(()=>{});onlineChannel=null;onlineRoomId=null;onlineRoomCode='';onlineState=null;onlineSeenCalls.clear();onlineLastRoomStatus=null;
   $('homeLobby').classList.add('hidden');$('settingsPanel').classList.add('hidden');$('setup').classList.add('hidden');$('game').classList.add('hidden');$('profilePanel').classList.add('hidden');$('onlineGame').classList.add('hidden');
   $('onlineLobby').classList.remove('hidden');$('hallDirectory').classList.remove('hidden');$('roomCreateScreen').classList.add('hidden');$('onlineBackBtn').classList.remove('hidden');$('onlineRoomActions').classList.add('hidden');$('onlineManageRoomBtn').classList.add('hidden');
   $('onlineRoomInfo').classList.add('hidden');$('onlinePlayersTitle').classList.add('hidden');$('onlinePlayers').innerHTML='';$('joinRoomCode').value='';roomCreateReturnToRoom=false;
@@ -1625,7 +1661,20 @@ function renderOnlineGame(state){
   }else if(winner){$('onlineWinner').textContent='';const winnerLabel=document.createElement('b');winnerLabel.textContent='🏆 '+winner.username+' برنده شد!';$('onlineWinner').appendChild(winnerLabel);}
   $('onlineGameStatus').textContent=room.status==='finished'?(winners.length?'مسابقه تمام شد؛ همه برندگان هم‌زمان ثبت شدند.':winner?'مسابقه تمام شد.':'مسابقه پایان یافت.'):'عدد خوانده‌شده را علامت بزن؛ پس از پایان مهلت ۳۰ ثانیه‌ای، همه برندگان هم‌زمان ثبت می‌شوند.';
   if(room.status==='finished'&&window.__dabernaWalletRefreshRoom!==room.id){window.__dabernaWalletRefreshRoom=room.id;refreshWalletData();}
-  calls.forEach(c=>{const n=Number(c.number);if(!onlineSeenCalls.has(n)){onlineSeenCalls.add(n);if(onlineSeenCalls.size===1||Date.now()-new Date(c.called_at).getTime()<2500)announceNumber(n);}});
+  if(room.status==='playing'){
+    const enteringFromWaiting=onlineLastRoomStatus==='waiting';
+    const firstObservation=onlineLastRoomStatus===null;
+    calls.forEach(c=>{
+      const n=Number(c.number);
+      if(onlineSeenCalls.has(n))return;
+      onlineSeenCalls.add(n);
+      const ageMs=Date.now()-new Date(c.called_at).getTime();
+      if(!firstObservation&&(enteringFromWaiting?ageMs<15000:true))announceNumber(n);
+    });
+  }else{
+    calls.forEach(c=>onlineSeenCalls.add(Number(c.number)));
+  }
+  onlineLastRoomStatus=room.status;
 }
 async function onlinePoll(){
   if(!onlineRoomId||onlinePollBusy)return;
