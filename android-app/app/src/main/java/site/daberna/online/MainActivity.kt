@@ -20,6 +20,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import androidx.appcompat.app.AlertDialog
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -261,9 +262,16 @@ class MainActivity : AppCompatActivity() {
     override fun onBackPressed() {
         if (::webView.isInitialized && webView.canGoBack()) {
             webView.goBack()
-        } else {
-            super.onBackPressed()
+            return
         }
+
+        AlertDialog.Builder(this)
+            .setTitle("خروج از دبرنا")
+            .setMessage("آیا مطمئن هستید که می‌خواهید از برنامه خارج شوید؟")
+            .setPositiveButton("بله، خروج") { _, _ -> finish() }
+            .setNegativeButton("خیر، ادامه می‌دهم") { dialog, _ -> dialog.dismiss() }
+            .setCancelable(true)
+            .show()
     }
 
     override fun onDestroy() {
