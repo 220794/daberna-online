@@ -92,7 +92,7 @@ class AppUpdater(private val activity: MainActivity) {
                 }
                 val release = connection.inputStream.bufferedReader().use { JSONObject(it.readText()) }
                 connection.disconnect()
-                val latest = release.optString("tag_name").removePrefix("v")
+                val latest = release.optString("tag_name").removePrefix("android-v").removePrefix("v")
                 val current = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: "0"
                 val apkUrl = release.optJSONArray("assets")?.let { assets ->
                     (0 until assets.length()).map { assets.getJSONObject(it) }
