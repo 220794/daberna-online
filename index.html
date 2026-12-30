@@ -1328,6 +1328,7 @@ async function openPlayerSession(session){
   $('lobbyWinsCount').textContent=Number(profile?.wins_count||0).toLocaleString('fa-IR');
   $('loginMessage').textContent='';
   $('status').textContent=profile?'ورود موفق؛ خوش آمدی '+playerName:'ورود موفق؛ حساب فعال است اما اطلاعات پروفایل هنوز بارگذاری نشد.';
+  await recoverMyOnlineRoom();
 }
 loginForm.addEventListener('submit',async e=>{
   e.preventDefault();
@@ -1396,6 +1397,40 @@ function onlineRpc(name,args={}){
     }
     return data;
   });
+}
+
+async function recoverMyOnlineRoom(){
+  if(!currentSession?.access_token||!currentUser?.id)return;
+  try{
+    const recovery=await onlineRpc('get_my_daberna_recovery_room',{});
+    if(!recovery?.room_id)return;
+    if(recovery.status==='finished'&&localStorage.getItem('daberna_dismissed_room')===String(recovery.room_id))return;
+    onlineRoomId=recovery.room_id;onlineRoomCode=recovery.code||'';
+    onlineState=null;onlineSeenCalls.clear();
+    clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;
+    $('homeLobby').classList.add('hidden');
+    $('onlineGame').classList.add('hidden');
+    $('onlineLobby').classList.remove('hidden');
+    $('hallDirectory').classList.add('hidden');
+    $('roomCreateScreen').classList.add('hidden');
+    $('onlineBackBtn').classList.add('hidden');
+    $('onlineRoomActions').classList.remove('hidden');
+    $('onlineRoomInfo').classList.remove('hidden');
+    $('onlinePlayersTitle').classList.remove('hidden');
+    $('onlineManageRoomBtn').classList.add('hidden');
+    $('onlineLobbyStatus').textContent='میز قبلی پیدا شد؛ در حال بازیابی وضعیت...';
+    onlineConnectRealtime();
+  }catch(error){
+    console.warn('Room recovery unavailable',error);
+  }
+}
+function dismissRecoveredFinishedRoom(){
+  if(onlineRoomId)localStorage.setItem('daberna_dismissed_room',String(onlineRoomId));
+  clearInterval(onlinePollTimer);onlinePollTimer=null;
+  if(onlineClient&&onlineChannel)onlineClient.removeChannel(onlineChannel).catch(()=>{});
+  onlineChannel=null;onlineRoomId=null;onlineRoomCode='';onlineState=null;onlineSeenCalls.clear();
+  $('onlineGame').classList.add('hidden');$('onlineLobby').classList.add('hidden');
+  $('homeLobby').classList.remove('hidden');
 }
 function openOnlineLobby(){
   clearInterval(onlinePollTimer);onlinePollTimer=null;clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;clearTimeout(onlineDrawTimeout);onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();if(onlineClient&&onlineChannel)onlineClient.removeChannel(onlineChannel).catch(()=>{});onlineChannel=null;onlineRoomId=null;onlineRoomCode='';onlineState=null;onlineSeenCalls.clear();onlineLastRoomStatus=null;
@@ -1635,6 +1670,10 @@ function renderOnlineState(state){
   if(room.status==='playing'||room.status==='finished'){
     $('onlineLobby').classList.add('hidden');$('onlineGame').classList.remove('hidden');
     renderOnlineGame(state);
+    if(room.status==='finished'){
+      let done=$('onlineWinner').querySelector('[data-dismiss-finished-room]');
+      if(!done){done=document.createElement('button');done.type='button';done.dataset.dismissFinishedRoom='1';done.className='primary';done.textContent='بازگشت به صفحه اصلی';$('onlineWinner').appendChild(done);}
+    }
   }else{
     $('onlineGame').classList.add('hidden');$('onlineLobby').classList.remove('hidden');
   }
@@ -1741,6 +1780,7 @@ $('onlineStartBtn').addEventListener('click',startOnlineRoom);
 $('onlineLeaveBtn').addEventListener('click',leaveOnlineRoom);
 $('onlineReturnGameBtn').addEventListener('click',()=>{$('onlineLobby').classList.add('hidden');$('onlineGame').classList.remove('hidden');});
 $('onlineGameLeaveBtn').addEventListener('click',()=>{$('onlineGame').classList.add('hidden');$('onlineLobby').classList.remove('hidden');});
+$('onlineWinner').addEventListener('click',e=>{if(e.target.closest('[data-dismiss-finished-room]'))dismissRecoveredFinishedRoom();});
 $('copyRoomCodeBtn').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(onlineRoomCode);$('onlineLobbyStatus').textContent='کد میز کپی شد.';}
   catch(e){$('onlineLobbyStatus').textContent='کد میز: '+onlineRoomCode+' (آن را دستی کپی کن).';}
