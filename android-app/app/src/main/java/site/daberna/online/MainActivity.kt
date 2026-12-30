@@ -44,6 +44,7 @@ class MainActivity : AppCompatActivity() {
     private var pageLoaded = false
     private var splashMinimumPassed = false
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var appUpdater: AppUpdater? = null
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val callback = fileCallback
@@ -75,6 +76,7 @@ class MainActivity : AppCompatActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT
         ))
         setContentView(rootContainer)
+        appUpdater = AppUpdater(this).also { it.start() }
         splashHandler.postDelayed({
             splashMinimumPassed = true
             hideSplashIfReady()
@@ -389,6 +391,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (::webView.isInitialized) webView.onResume()
+        appUpdater?.onResume()
     }
 
     @Suppress("DEPRECATION")
@@ -528,6 +531,8 @@ class MainActivity : AppCompatActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     override fun onDestroy() {
+        appUpdater?.destroy()
+        appUpdater = null
         fileCallback?.onReceiveValue(null)
         fileCallback = null
         if (::webView.isInitialized) {
