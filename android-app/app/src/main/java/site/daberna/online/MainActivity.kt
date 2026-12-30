@@ -152,7 +152,11 @@ class MainActivity : AppCompatActivity() {
                 popup.webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(v: WebView?, request: WebResourceRequest?): Boolean {
                         val uri = request?.url ?: return false
-                        routeUrl(uri)
+                        if (uri.scheme == "https" && uri.host.equals(APP_HOST, ignoreCase = true)) {
+                            webView.loadUrl(uri.toString())
+                        } else {
+                            routeUrl(uri)
+                        }
                         v?.stopLoading()
                         v?.destroy()
                         return true
