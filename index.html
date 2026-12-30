@@ -1857,7 +1857,7 @@ $('adminContent').addEventListener('click',async e=>{
   if(b.id==='adminUserSearchBtn'){adminSearchUsers($('adminUserSearch').value.trim());return;}
   if(b.dataset.walletAdjust){
    const playerId=Number(b.dataset.walletAdjust);
-   const direction=prompt('اصلاح موجودی کاربر '+playerId+'\\n۱ = افزایش موجودی\\n۲ = کاهش موجودی');
+   const direction=prompt('کاربر '+playerId+'؛ برای افزایش عدد ۱ و برای کاهش عدد ۲ را وارد کن:');
    if(direction===null)return;
    const normalizedDirection=String(direction).trim().replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
    if(!['1','2'].includes(normalizedDirection))throw new Error('نوع اصلاح را با ۱ یا ۲ انتخاب کن.');
@@ -1869,7 +1869,7 @@ $('adminContent').addEventListener('click',async e=>{
    const reason=prompt('دلیل اصلاح موجودی را وارد کن (الزامی):');
    if(!reason?.trim())return;
    const signedAmount=normalizedDirection==='1'?amount:-amount;
-   if(!confirm((normalizedDirection==='1'?'موجودی افزایش':'موجودی کاهش')+' یابد؟\\nمبلغ: '+adminFa(amount)+' تومان\\nشناسه کاربر: '+playerId))return;
+   if(!confirm('تأیید اصلاح موجودی کاربر '+playerId+'؛ '+(normalizedDirection==='1'?'افزایش':'کاهش')+' به مبلغ '+adminFa(amount)+' تومان؟'))return;
    const result=await adminRpc('daberna_admin_adjust_wallet',{p_player_id:playerId,p_amount:signedAmount,p_reason:reason.trim()});
    adminStatus('موجودی با موفقیت اصلاح شد. موجودی جدید: '+adminFa(result.balance_after)+' تومان');
    await adminSearchUsers($('adminUserSearch').value.trim());
