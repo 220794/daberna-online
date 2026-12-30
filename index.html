@@ -486,12 +486,12 @@ main{max-width:1060px;margin:22px auto 34px;padding:0 18px 28px}
 #onlineGameRoomCode{background:linear-gradient(145deg,#f8edda,#efe0c3);border:1px solid #dfc58e;color:#641631;font-weight:800;text-align:center;padding:13px;border-radius:14px}
 .draw-layout{margin:18px 0 20px;gap:14px}
 .number-board-wrap{
- border-radius:19px!important;padding:15px!important;
+ border-radius:19px!important;padding:10px!important;
  background:linear-gradient(145deg,#fffdf8,#f4e7d3)!important;
  border:1px solid #dfc58e!important;box-shadow:inset 0 1px #fff,0 5px 0 #e3d0ad,0 10px 20px #4b102812!important;
 }
 .number-board-title{font-size:13px!important;color:#641631!important;margin-bottom:12px!important;letter-spacing:.2px}
-.number-board{max-width:390px;gap:4px!important}
+.number-board{max-width:220px;gap:3px!important}
 .board-cell{border-radius:7px!important;border-color:#e0d0b5!important;background:linear-gradient(145deg,#fff,#f8f1e5)!important;color:#50303a!important;font-size:clamp(9px,1.8vw,12px)!important;box-shadow:0 2px 3px #4b10280b!important}
 .board-cell.called{background:linear-gradient(145deg,#f6d78a,#c88e38)!important;border-color:#aa742e!important;color:#3d1d24!important;box-shadow:inset 0 1px #fff9,0 2px 0 #a36d2d!important}
 .recent-wrap{
@@ -828,10 +828,10 @@ footer{padding-top:18px;color:#e7d5b5}
   <div class="game-top"><h2>مسابقه آنلاین</h2><span class="muted" id="onlineRoundLabel">۰ / ۴۰ بازیکن</span></div>
   <div class="rule" id="onlineGameRoomCode"></div>
   <div class="draw-layout"><div class="number-board-wrap"><div class="number-board-title">جدول اعداد ۱ تا ۹۰</div><div class="number-board" id="onlineNumberBoard"></div></div></div>
+  <div class="recent-wrap"><div class="called-title">۵ عدد آخر</div><div class="balls" id="onlineCalledBalls"></div></div>
   <h2>کارت شما</h2>
   <div class="muted">فقط کارت خودت را می‌توانی علامت بزنی. هر عدد تا ۳۰ ثانیه فرصت علامت‌گذاری دارد.</div>
   <div class="cards-list" id="onlineMyCard"></div>
-  <div class="recent-wrap"><div class="called-title">۵ عدد آخر</div><div class="balls" id="onlineCalledBalls"></div></div>
   <div class="status" id="onlineGameStatus" aria-live="polite"></div>
   <div class="winnerbox hidden" id="onlineWinner"></div>
   <div class="row" style="margin-top:14px"><button id="onlineGameLeaveBtn" type="button">بازگشت به میز</button></div>
@@ -840,7 +840,8 @@ footer{padding-top:18px;color:#e7d5b5}
 <div class="game-top"><h2>مسابقه در حال اجرا</h2><span class="muted" id="roundLabel">۱۰ بازیکن</span></div>
 
 <div class="draw-layout"><div class="number-board-wrap"><div class="number-board-title">جدول اعداد ۱ تا ۹۰</div><div class="number-board" id="numberBoard"></div></div></div>
-<h2>کارت‌های شما</h2><div class="muted">بعد از خوانده شدن هر عدد، برای علامت زدن روی همان عدد در کارت خودت بزن.</div><div class="cards-list" id="myCards"></div><div class="recent-wrap"><div class="called-title">۵ عدد آخر</div><div class="balls" id="calledBalls"></div></div>
+<div class="recent-wrap"><div class="called-title">۵ عدد آخر</div><div class="balls" id="calledBalls"></div></div>
+<h2>کارت‌های شما</h2><div class="muted">بعد از خوانده شدن هر عدد، برای علامت زدن روی همان عدد در کارت خودت بزن.</div><div class="cards-list" id="myCards"></div>
 <div class="status" id="status" aria-live="polite">مسابقه آماده است.</div>
 <div id="winner" class="winnerbox hidden"></div>
 
@@ -1647,7 +1648,7 @@ function renderOnlineGame(state){
   const called=calls.map(c=>Number(c.number));
   $('onlineNumberBoard').innerHTML=Array.from({length:90},(_,i)=>i+1).map(n=>'<div class="board-cell '+(called.includes(n)?'called':'')+'">'+fa(n)+'</div>').join('');
   const cardGroups=Array.from({length:Math.ceil(me.card.length/3)},(_,i)=>me.card.slice(i*3,i*3+3));
-  $('onlineMyCard').innerHTML=cardGroups.map((rows,i)=>'<div class="player-card"><div class="card-head"><span>کارت '+fa(i+1)+'</span><span>۱۵ عدد</span></div><div class="card-grid">'+rows.flat().map(n=>n===null?'<div class="cell empty"></div>':'<div class="cell '+(me.marks.includes(Number(n))?'marked':called.includes(Number(n))?'selectable':'')+'" data-online-number="'+n+'">'+fa(n)+'</div>').join('')+'</div></div>').join('');
+  $('onlineMyCard').innerHTML=cardGroups.map((rows,i)=>'<div class="player-card"><div class="card-head"><span>کافه راشن · کارت '+fa(i+1)+'</span><span>۱۵ عدد</span></div><div class="card-grid">'+rows.flat().map(n=>n===null?'<div class="cell empty"></div>':'<div class="cell '+(me.marks.includes(Number(n))?'marked':called.includes(Number(n))?'selectable':'')+'" data-online-number="'+n+'">'+fa(n)+'</div>').join('')+'</div></div>').join('');
   const recent=called.slice(-5).reverse();
   $('onlineCalledBalls').innerHTML=Array.from({length:5},(_,i)=>recent[i]===undefined?'<span class="ball-placeholder"></span>':'<span class="ball '+(i===0?'latest':'')+'">'+fa(recent[i])+'</span>').join('');
   const winners=Array.isArray(state.winners)?state.winners:[];
