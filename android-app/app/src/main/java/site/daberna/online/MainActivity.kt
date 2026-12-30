@@ -4,12 +4,19 @@ import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import android.util.Log
+import android.view.View
 import android.view.ViewGroup
+import android.view.Gravity
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
 import android.webkit.SslErrorHandler
@@ -22,12 +29,18 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.appcompat.app.AlertDialog
 import android.widget.Toast
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
+    private lateinit var rootContainer: FrameLayout
+    private lateinit var splashScreen: View
+    private val splashHandler = Handler(Looper.getMainLooper())
+    private var pageLoaded = false
+    private var splashMinimumPassed = false
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -49,7 +62,21 @@ class MainActivity : AppCompatActivity() {
         window.navigationBarColor = Color.rgb(25, 8, 15)
 
         webView = createWebView()
-        setContentView(webView)
+        rootContainer = FrameLayout(this)
+        rootContainer.addView(webView, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        splashScreen = createSplashScreen()
+        rootContainer.addView(splashScreen, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(rootContainer)
+        splashHandler.postDelayed({
+            splashMinimumPassed = true
+            hideSplashIfReady()
+        }, 900L)
 
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
@@ -78,6 +105,8 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 Log.d(TAG, "Page finished: $url")
+                pageLoaded = true
+                hideSplashIfReady()
             }
 
             override fun onReceivedError(
@@ -86,6 +115,8 @@ class MainActivity : AppCompatActivity() {
                 error: android.webkit.WebResourceError?
             ) {
                 if (request?.isForMainFrame == true) {
+                    pageLoaded = true
+                    hideSplashIfReady()
                     Toast.makeText(
                         this@MainActivity,
                         "اتصال به سایت برقرار نشد؛ اینترنت را بررسی و دوباره تلاش کنید.",
@@ -188,6 +219,104 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
             webView.loadUrl(APP_URL)
         }
+    }
+
+    private fun hideSplashIfReady() {
+        if (pageLoaded && splashMinimumPassed && ::splashScreen.isInitialized) {
+            splashScreen.animate().alpha(0f).setDuration(220L).withEndAction {
+                if (splashScreen.parent != null) rootContainer.removeView(splashScreen)
+            }.start()
+        }
+    }
+
+    private fun createSplashScreen(): View {
+        val frame = FrameLayout(this).apply {
+            setBackgroundColor(Color.rgb(47, 12, 25))
+            alpha = 1f
+        }
+        val cards = object : View(this) {
+            private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(76, 34, 37)
+                textAlign = Paint.Align.CENTER
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            }
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                val w = width.toFloat()
+                val h = height.toFloat()
+                val cardW = w * 0.39f
+                val cardH = h * 0.43f
+                val cx = w / 2f
+                val cy = h * 0.48f
+                val layouts = listOf(
+                    Triple(cx - cardW * 0.57f, cy + 10f, -13f),
+                    Triple(cx + cardW * 0.57f, cy + 10f, 13f),
+                    Triple(cx, cy - 2f, 2f)
+                )
+                layouts.forEachIndexed { index, (x, y, angle) ->
+                    val save = canvas.save()
+                    canvas.rotate(angle, x, y)
+                    val left = x - cardW / 2f
+                    val top = y - cardH / 2f
+                    fill.color = Color.rgb(250, 242, 224)
+                    fill.setShadowLayer(13f, 0f, 7f, Color.argb(110, 0, 0, 0))
+                    canvas.drawRoundRect(left, top, left + cardW, top + cardH, 13f, 13f, fill)
+                    fill.clearShadowLayer()
+                    fill.style = Paint.Style.STROKE
+                    fill.strokeWidth = 3f
+                    fill.color = Color.rgb(205, 164, 83)
+                    canvas.drawRoundRect(left + 4f, top + 4f, left + cardW - 4f, top + cardH - 4f, 10f, 10f, fill)
+                    fill.style = Paint.Style.FILL
+                    text.textSize = cardW * 0.095f
+                    canvas.drawText("دبرنا", x, top + cardH * 0.16f, text)
+                    val gridTop = top + cardH * 0.23f
+                    val cell = cardW * 0.235f
+                    val gap = cardW * 0.035f
+                    val gridLeft = x - (cell * 3f + gap * 2f) / 2f
+                    val nums = when (index) {
+                        0 -> listOf("۱۲", "", "۳۵", "۴۱", "۵۸", "", "", "۷۲", "۸۹")
+                        1 -> listOf("", "۲۴", "۳۶", "۴۴", "", "۶۱", "۷۳", "", "۹۰")
+                        else -> listOf("۸", "۱۹", "", "", "۴۷", "۵۵", "۶۶", "", "۸۴")
+                    }
+                    for (row in 0..2) for (col in 0..2) {
+                        val l = gridLeft + col * (cell + gap)
+                        val t = gridTop + row * (cell + gap)
+                        fill.color = Color.rgb(255, 250, 240)
+                        canvas.drawRoundRect(l, t, l + cell, t + cell, 4f, 4f, fill)
+                        fill.style = Paint.Style.STROKE
+                        fill.strokeWidth = 1.5f
+                        fill.color = Color.rgb(190, 151, 75)
+                        canvas.drawRoundRect(l, t, l + cell, t + cell, 4f, 4f, fill)
+                        fill.style = Paint.Style.FILL
+                        val value = nums[row * 3 + col]
+                        if (value.isNotEmpty()) {
+                            text.textSize = cell * 0.48f
+                            canvas.drawText(value, l + cell / 2f, t + cell * 0.67f, text)
+                        }
+                    }
+                    canvas.restoreToCount(save)
+                }
+            }
+        }
+        frame.addView(cards, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            (resources.displayMetrics.heightPixels * 0.56f).toInt(),
+            Gravity.CENTER
+        ))
+        val label = TextView(this).apply {
+            text = "در حال بارگذاری..."
+            setTextColor(Color.rgb(236, 204, 137))
+            textSize = 20f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }
+        frame.addView(label, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        ).apply { bottomMargin = (resources.displayMetrics.heightPixels * 0.14f).toInt() })
+        return frame
     }
 
     @SuppressLint("SetJavaScriptEnabled")
