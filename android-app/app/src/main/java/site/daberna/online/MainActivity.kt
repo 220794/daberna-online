@@ -3,36 +3,38 @@ package site.daberna.online
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
+import android.net.http.SslError
 import android.os.Bundle
+import android.os.Message
+import android.util.Log
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
 import android.webkit.SslErrorHandler
-import android.net.http.SslError
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.view.View
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import androidx.core.view.WindowCompat
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
-    private lateinit var swipeRefresh: SwipeRefreshLayout
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val callback = fileCallback
         fileCallback = null
         if (callback != null) {
-            val data = result.data
-            val uris = if (result.resultCode == RESULT_OK && data != null) {
-                WebChromeClient.FileChooserParams.parseResult(result.resultCode, data)
+            val uris = if (result.resultCode == RESULT_OK && result.data != null) {
+                WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
             } else null
             callback.onReceiveValue(uris)
         }
@@ -41,13 +43,12 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        swipeRefresh = SwipeRefreshLayout(this)
-        webView = WebView(this)
-        swipeRefresh.addView(webView)
-        swipeRefresh.setColorSchemeColors(android.graphics.Color.rgb(214, 173, 88))
-        swipeRefresh.setProgressBackgroundColorSchemeColor(android.graphics.Color.rgb(75, 16, 36))
-        swipeRefresh.setOnRefreshListener { webView.reload() }
-        setContentView(swipeRefresh)
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        window.statusBarColor = Color.rgb(47, 12, 25)
+        window.navigationBarColor = Color.rgb(25, 8, 15)
+
+        webView = createWebView()
+        setContentView(webView)
 
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
@@ -61,46 +62,57 @@ class MainActivity : AppCompatActivity() {
             allowFileAccess = false
             allowContentAccess = true
             javaScriptCanOpenWindowsAutomatically = true
-            setSupportMultipleWindows(false)
+            setSupportMultipleWindows(true)
+            builtInZoomControls = false
+            displayZoomControls = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            cacheMode = WebSettings.LOAD_NO_CACHE
-            userAgentString = "$userAgentString DabernaAndroid/1.0"
+            cacheMode = WebSettings.LOAD_DEFAULT
+            userAgentString = "$userAgentString DabernaAndroid/1.1"
         }
 
         webView.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
-                swipeRefresh.isRefreshing = false
+                Log.d(TAG, "Page started: $url")
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
-                swipeRefresh.isRefreshing = false
+                Log.d(TAG, "Page finished: $url")
             }
 
-            override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: android.webkit.WebResourceError?) {
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: android.webkit.WebResourceError?
+            ) {
                 if (request?.isForMainFrame == true) {
-                    swipeRefresh.isRefreshing = false
-                    Toast.makeText(this@MainActivity, "اتصال به سایت برقرار نشد؛ اینترنت را بررسی و صفحه را دوباره بارگذاری کنید.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(
+                        this@MainActivity,
+                        "اتصال به سایت برقرار نشد؛ اینترنت را بررسی و دوباره تلاش کنید.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    Log.w(TAG, "Subresource error: ${request?.url} / ${error?.description}")
+                }
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                errorResponse: android.webkit.WebResourceResponse?
+            ) {
+                if (request?.isForMainFrame == false) {
+                    Log.w(TAG, "HTTP ${errorResponse?.statusCode}: ${request.url}")
                 }
             }
 
             override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+                // Never bypass certificate errors.
                 handler?.cancel()
             }
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val uri = request?.url ?: return false
-                val scheme = uri.scheme ?: return false
-                if (scheme == "https" && uri.host == APP_HOST) return false
-                if (scheme == "http" || scheme == "https") {
-                    openExternal(uri)
-                    return true
-                }
-                return try {
-                    startActivity(Intent(Intent.ACTION_VIEW, uri))
-                    true
-                } catch (_: ActivityNotFoundException) {
-                    true
-                }
+                return routeUrl(uri)
             }
         }
 
@@ -113,23 +125,105 @@ class MainActivity : AppCompatActivity() {
                 fileCallback?.onReceiveValue(null)
                 fileCallback = callback
                 return try {
-                    filePicker.launch(params?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                    val pickerIntent = params?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = "*/*"
-                    })
+                    }
+                    filePicker.launch(pickerIntent)
                     true
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.e(TAG, "Unable to open file picker", e)
+                    fileCallback?.onReceiveValue(null)
                     fileCallback = null
                     false
                 }
             }
+
+            override fun onCreateWindow(
+                view: WebView?,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: Message?
+            ): Boolean {
+                if (!isUserGesture || resultMsg == null) return false
+                val popup = WebView(this@MainActivity)
+                popup.settings.javaScriptEnabled = true
+                popup.settings.domStorageEnabled = true
+                popup.webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(v: WebView?, request: WebResourceRequest?): Boolean {
+                        val uri = request?.url ?: return false
+                        routeUrl(uri)
+                        v?.stopLoading()
+                        v?.destroy()
+                        return true
+                    }
+                }
+                val transport = resultMsg.obj as? WebView.WebViewTransport ?: run {
+                    popup.destroy()
+                    return false
+                }
+                transport.webView = popup
+                resultMsg.sendToTarget()
+                return true
+            }
+
+            override fun onConsoleMessage(message: android.webkit.ConsoleMessage?): Boolean {
+                message?.let {
+                    Log.d(TAG, "JS ${it.message()} -- ${it.sourceId()}:${it.lineNumber()}")
+                }
+                return true
+            }
         }
 
-        webView.setDownloadListener(DownloadListener { url, _, _, _, _ -> openExternal(Uri.parse(url)) })
-        if (savedInstanceState == null) {
+        webView.setDownloadListener(DownloadListener { url, _, _, _, _ ->
+            runCatching { openExternal(Uri.parse(url)) }
+                .onFailure { Log.e(TAG, "Download link failed: $url", it) }
+        })
+
+        if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
             webView.loadUrl(APP_URL)
-        } else {
-            webView.restoreState(savedInstanceState)
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun createWebView(): WebView {
+        return WebView(this).apply {
+            setBackgroundColor(Color.rgb(12, 22, 19))
+            overScrollMode = WebView.OVER_SCROLL_NEVER
+            isVerticalScrollBarEnabled = true
+            isHorizontalScrollBarEnabled = false
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.loadsImagesAutomatically = true
+        }
+    }
+
+    private fun routeUrl(uri: Uri): Boolean {
+        val scheme = uri.scheme?.lowercase() ?: return false
+        if (scheme == "https" && uri.host.equals(APP_HOST, ignoreCase = true)) return false
+
+        if (scheme == "http" || scheme == "https" ||
+            scheme == "mailto" || scheme == "tel" || scheme == "sms" ||
+            scheme == "smsto" || scheme == "geo"
+        ) {
+            openExternal(uri)
+            return true
+        }
+
+        if (scheme == "intent") {
+            return try {
+                val intent = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME)
+                startActivity(intent)
+                true
+            } catch (_: Exception) {
+                true
+            }
+        }
+        return try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            true
+        } catch (_: ActivityNotFoundException) {
+            true
         }
     }
 
@@ -142,23 +236,48 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        webView.saveState(outState)
+        if (::webView.isInitialized) webView.saveState(outState)
         super.onSaveInstanceState(outState)
+    }
+
+    override fun onPause() {
+        if (::webView.isInitialized) {
+            webView.onPause()
+            CookieManager.getInstance().flush()
+        }
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) webView.onResume()
     }
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (this::webView.isInitialized && webView.canGoBack()) webView.goBack()
-        else super.onBackPressed()
+        if (::webView.isInitialized && webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            super.onBackPressed()
+        }
     }
 
     override fun onDestroy() {
         fileCallback?.onReceiveValue(null)
-        webView.destroy()
+        fileCallback = null
+        if (::webView.isInitialized) {
+            (webView.parent as? ViewGroup)?.removeView(webView)
+            webView.stopLoading()
+            webView.loadUrl("about:blank")
+            webView.clearHistory()
+            webView.removeAllViews()
+            webView.destroy()
+        }
         super.onDestroy()
     }
 
     companion object {
+        private const val TAG = "DabernaWebView"
         private const val APP_URL = "https://daberna-online.site.arianet.app/"
         private const val APP_HOST = "daberna-online.site.arianet.app"
     }
