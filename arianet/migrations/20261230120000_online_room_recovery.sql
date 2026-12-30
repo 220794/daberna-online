@@ -1,9 +1,6 @@
 -- Restore a player's most recent room after a lost connection, page reload, or device restart.
 -- Membership and room data remain server-owned; no wallet operation is performed here.
 
-CREATE INDEX IF NOT EXISTS daberna_room_members_user_recent_idx
-  ON public.daberna_room_members(user_id, joined_at DESC);
-
 CREATE OR REPLACE FUNCTION public.get_my_daberna_recovery_room()
 RETURNS jsonb
 LANGUAGE plpgsql
