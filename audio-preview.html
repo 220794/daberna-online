@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4b1028">
+<title>آزمایش ۹۰ صدای دبرنا</title>
+<style>
+:root{color-scheme:light;--wine:#4b1028;--gold:#d9b15e}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:20px;background:radial-gradient(circle at top,#7b2947,#2a0b19 72%);font-family:Tahoma,Arial,sans-serif;color:#321923}
+main{max-width:760px;margin:auto;padding:20px;border:1px solid var(--gold);border-radius:20px;background:linear-gradient(155deg,#fffdf8,#f7ead7);box-shadow:0 8px 0 #2b0b19,0 18px 38px #0006}
+h1{text-align:center;color:var(--wine);font-size:24px;margin:4px 0 8px}.hint{text-align:center;color:#80636d;font-size:13px;line-height:2}
+.controls{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}.controls button{flex:1;min-width:130px}
+button{border:1px solid var(--gold);border-bottom:4px solid #3b0d20;border-radius:12px;padding:11px 13px;background:linear-gradient(180deg,#9a3454,#641631);color:#fff8e9;font:inherit;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}.status{min-height:40px;padding:10px 12px;margin:12px 0;border:1px solid #dfc99f;border-radius:12px;background:#fffdf8;color:var(--wine);font-size:13px;line-height:1.8}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.grid button{padding:10px 4px;font-size:15px}.grid button.active{background:linear-gradient(180deg,#f0c66d,#c9822e);color:#321923;border-color:#a96720}
+@media(max-width:480px){body{padding:10px}main{padding:14px}.grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.grid button{padding:10px 2px}}
+</style>
+</head>
+<body>
+<main>
+<h1>آزمایش صداهای ضبط‌شده دبرنا</h1>
+<div class="hint">برای شنیدن هر عبارت، شماره‌اش را لمس کن. نام فایل‌ها باید از 001.wav تا 090.wav باشد.</div>
+<div class="controls"><button id="playAll">پخش همه به‌ترتیب</button><button id="stop">توقف پخش</button></div>
+<div id="status" class="status" role="status" aria-live="polite">در حال آماده‌سازی فهرست صداها…</div>
+<div id="grid" class="grid"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const BAAS_URL='https://yftgharrysxlgo6l0y6h.baas.arianet.app';
+const BAAS_ANON_KEY='eyJhbGciOiJFUzI1NiIsImtpZCI6ImtfMDY1MGE4YTE4MjIwYjBlNyIsInR5cCI6IkpXVCJ9.eyJleHAiOjIxMTM2ODQwNTMsImlhdCI6MTc5ODMyNDA1MywiaXNzIjoiaHR0cHM6Ly95ZnRnaGFycnlzeGxnbzZsMHk2aC5iYWFzLmFyaWFuZXQuYXBwL2F1dGgvdjEiLCJyZWYiOiJ5ZnRnaGFycnlzeGxnbzZsMHk2aCIsInJvbGUiOiJhbm9uIn0.uShUBGsgKeFGVPoO4H6fMNI75KEo9K6DHhwv6YwIKIigJirWH6yo_k1g1inqS-KicELrwfbbUsRMvxn4FI-2mw';
+const client=window.supabase.createClient(BAAS_URL,BAAS_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+const bucket=client.storage.from('daberna-number-audio');
+const grid=document.getElementById('grid'),status=document.getElementById('status');
+let audio=null,queue=[],playing=false,stopped=false,currentButton=null;
+function urlFor(n){return bucket.getPublicUrl(String(n).padStart(3,'0')+'.wav').data.publicUrl;}
+function setStatus(message){status.textContent=message;}
+function stopPlayback(){stopped=true;queue=[];playing=false;if(audio){audio.pause();audio.currentTime=0;audio=null;}if(currentButton){currentButton.classList.remove('active');currentButton=null;}setStatus('پخش متوقف شد.');}
+function playNext(){
+ if(playing||!queue.length||stopped)return;
+ const n=queue.shift(),button=grid.querySelector('[data-n="'+n+'"]');
+ playing=true;currentButton=button;if(button)button.classList.add('active');
+ audio=new Audio(urlFor(n));audio.preload='auto';
+ const finish=()=>{if(button)button.classList.remove('active');playing=false;audio=null;currentButton=null;if(queue.length&&!stopped)playNext();else if(!stopped)setStatus('پخش تمام شد.');};
+ audio.addEventListener('ended',finish,{once:true});
+ audio.addEventListener('error',()=>{setStatus('خطا در دریافت فایل '+String(n).padStart(3,'0')+'.wav');finish();},{once:true});
+ setStatus('در حال پخش عبارت شماره '+n+' …');
+ audio.play().catch(()=>{setStatus('پخش مرورگر مسدود شد؛ دوباره شماره را لمس کن.');finish();});
+}
+for(let n=1;n<=90;n++){const b=document.createElement('button');b.type='button';b.dataset.n=String(n);b.textContent=String(n).padStart(2,'0');b.addEventListener('click',()=>{stopPlayback();stopped=false;queue=[n];playNext();});grid.appendChild(b);}
+document.getElementById('playAll').addEventListener('click',()=>{stopPlayback();stopped=false;queue=Array.from({length:90},(_,i)=>i+1);playNext();});
+document.getElementById('stop').addEventListener('click',stopPlayback);
+setStatus('۹۰ دکمه آماده‌اند. برای تست، شماره دلخواه را لمس کن.');
+</script>
+</body>
+</html>
