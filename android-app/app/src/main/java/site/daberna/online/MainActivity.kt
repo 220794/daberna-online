@@ -107,6 +107,8 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 Log.d(TAG, "Page finished: $url")
+                // Apply a subtle Android-only card-grid polish; the live website remains unchanged.
+                view?.evaluateJavascript(APP_CARD_STYLE_SCRIPT, null)
                 pageLoaded = true
                 hideSplashIfReady()
             }
@@ -543,5 +545,39 @@ class MainActivity : AppCompatActivity() {
         private const val TAG = "DabernaWebView"
         private const val APP_URL = "https://daberna-online.site.arianet.app/"
         private const val APP_HOST = "daberna-online.site.arianet.app"
+        private const val APP_CARD_STYLE_SCRIPT = """
+            (function () {
+              if (document.getElementById('daberna-android-card-style')) return;
+              var style = document.createElement('style');
+              style.id = 'daberna-android-card-style';
+              style.textContent = `
+                .player-card .card-grid { gap: 4px !important; }
+                .player-card .cell {
+                  aspect-ratio: 1 / 1 !important;
+                  border-radius: 7px !important;
+                  font-size: clamp(11px, 2.9vw, 16px) !important;
+                  box-shadow: 0 2px 0 rgba(111,76,35,.12), inset 0 1px 0 rgba(255,255,255,.9) !important;
+                  transition: transform .12s ease, box-shadow .12s ease;
+                }
+                .player-card .cell.empty {
+                  background: linear-gradient(145deg, #fbf4e8, #f2e8d9) !important;
+                  border: 1px dashed #d9c6a5 !important;
+                  box-shadow: inset 0 1px 2px rgba(99,60,32,.06) !important;
+                }
+                .player-card .cell.marked {
+                  background: linear-gradient(145deg, #ffe9bd, #e9bc69) !important;
+                  color: #6e3218 !important;
+                  border-color: #c99545 !important;
+                  box-shadow: 0 2px 0 #c08b3d, inset 0 1px 0 rgba(255,255,255,.8) !important;
+                }
+                .player-card .cell.selectable {
+                  background: linear-gradient(145deg, #fff4d8, #f6e1b6) !important;
+                  border: 2px solid #bd8735 !important;
+                  box-shadow: 0 2px 0 #d6b77b !important;
+                }
+              `;
+              document.head.appendChild(style);
+            })();
+        """
     }
 }
