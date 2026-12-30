@@ -38,12 +38,20 @@ jobs:
 
       - name: Build release APK
         working-directory: android-app
-        run: gradle --no-daemon assembleRelease
+        run: gradle --no-daemon assembleDebug assembleRelease
 
-      - name: Upload APK
+      - name: Upload installable Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: daberna-online-android
+          name: daberna-online-android-installable
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload release APK (unsigned)
+        uses: actions/upload-artifact@v4
+        with:
+          name: daberna-online-android-release-unsigned
           path: android-app/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 30
