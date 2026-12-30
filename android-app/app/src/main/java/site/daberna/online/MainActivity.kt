@@ -27,7 +27,9 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import androidx.appcompat.app.AlertDialog
+import android.app.Dialog
+import android.graphics.drawable.GradientDrawable
+import android.widget.LinearLayout
 import android.widget.Toast
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -394,14 +396,134 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        AlertDialog.Builder(this)
-            .setTitle("خروج از دبرنا")
-            .setMessage("آیا مطمئن هستید که می‌خواهید از برنامه خارج شوید؟")
-            .setPositiveButton("بله، خروج") { _, _ -> finish() }
-            .setNegativeButton("خیر، ادامه می‌دهم") { dialog, _ -> dialog.dismiss() }
-            .setCancelable(true)
-            .show()
+        showDabernaExitDialog()
     }
+
+    private fun showDabernaExitDialog() {
+        val dialog = Dialog(this)
+        val gold = Color.rgb(224, 184, 105)
+        val ivory = Color.rgb(255, 241, 211)
+        val deepMaroon = Color.rgb(45, 9, 23)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(24), dp(22), dp(24), dp(22))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(91, 24, 43), deepMaroon, Color.rgb(30, 6, 16))
+            ).apply {
+                cornerRadius = dp(26).toFloat()
+                setStroke(dp(2), gold)
+            }
+            elevation = dp(18).toFloat()
+        }
+
+        val emblem = TextView(this).apply {
+            text = "✦"
+            textSize = 30f
+            gravity = Gravity.CENTER
+            setTextColor(gold)
+            typeface = Typeface.create("serif", Typeface.BOLD)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.rgb(67, 15, 33))
+                setStroke(dp(1), gold)
+            }
+            elevation = dp(7).toFloat()
+        }
+        panel.addView(emblem, LinearLayout.LayoutParams(dp(58), dp(58)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = dp(12)
+        })
+
+        val title = TextView(this).apply {
+            text = "خروج از دبرنا"
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setTextColor(gold)
+            typeface = Typeface.create("serif", Typeface.BOLD)
+            setShadowLayer(5f, 0f, 2f, Color.argb(150, 0, 0, 0))
+        }
+        panel.addView(title, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(12) })
+
+        val message = TextView(this).apply {
+            text = "آیا مطمئن هستید که می‌خواهید از برنامه خارج شوید؟"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(ivory)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setLineSpacing(dp(5).toFloat(), 1f)
+        }
+        panel.addView(message, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            leftMargin = dp(4)
+            rightMargin = dp(4)
+            bottomMargin = dp(24)
+        })
+
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        fun makeButton(label: String, primary: Boolean): TextView {
+            return TextView(this).apply {
+                text = label
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(if (primary) Color.rgb(55, 15, 25) else gold)
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                setPadding(dp(10), dp(13), dp(10), dp(13))
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    if (primary) intArrayOf(Color.rgb(255, 224, 157), Color.rgb(190, 139, 55))
+                    else intArrayOf(Color.rgb(104, 31, 52), Color.rgb(57, 13, 29))
+                ).apply {
+                    cornerRadius = dp(14).toFloat()
+                    setStroke(dp(1), if (primary) Color.rgb(255, 230, 174) else gold)
+                }
+                elevation = dp(7).toFloat()
+                isClickable = true
+                isFocusable = true
+            }
+        }
+
+        val stay = makeButton("خیر، ادامه می‌دهم", false)
+        val exit = makeButton("بله، خروج", true)
+        actions.addView(stay, LinearLayout.LayoutParams(0, dp(50), 1f).apply {
+            rightMargin = dp(6)
+        })
+        actions.addView(exit, LinearLayout.LayoutParams(0, dp(50), 1f).apply {
+            leftMargin = dp(6)
+        })
+        panel.addView(actions, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        stay.setOnClickListener { dialog.dismiss() }
+        exit.setOnClickListener {
+            dialog.dismiss()
+            finish()
+        }
+
+        dialog.setContentView(panel)
+        dialog.setCancelable(true)
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            val width = (resources.displayMetrics.widthPixels * 0.88f).toInt()
+            setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+            addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.72f)
+        }
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.88f).toInt(),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     override fun onDestroy() {
         fileCallback?.onReceiveValue(null)
