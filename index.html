@@ -731,6 +731,14 @@ footer{padding-top:18px;color:#e7d5b5}
 <section class="settings-panel hidden" id="settingsPanel">
   <h2>تنظیمات بازی</h2>
   <div class="row"><div class="field"><label for="settingsCardCount">تعداد کارت در بازی آزمایشی</label><select id="settingsCardCount"><option value="1">۱ کارت</option><option value="2">۲ کارت</option><option value="3">۳ کارت</option></select></div></div>
+  <div class="settings-password" style="margin:16px 0;padding:14px;border:1px solid #d7b875;border-radius:15px;background:#fffaf2">
+    <h3 style="margin:0 0 10px;color:#641631">🔐 تغییر رمز عبور</h3>
+    <div class="field"><label for="settingsCurrentPassword">رمز فعلی</label><input id="settingsCurrentPassword" type="password" autocomplete="current-password" placeholder="رمز فعلی را وارد کن"></div>
+    <div class="field"><label for="settingsNewPassword">رمز جدید</label><input id="settingsNewPassword" type="password" autocomplete="new-password" placeholder="حداقل ۶ کاراکتر"></div>
+    <div class="field"><label for="settingsConfirmPassword">تکرار رمز جدید</label><input id="settingsConfirmPassword" type="password" autocomplete="new-password" placeholder="رمز جدید را دوباره وارد کن"></div>
+    <button id="settingsChangePasswordBtn" type="button" style="width:100%;margin-top:10px">ثبت رمز جدید</button>
+    <div id="settingsPasswordMessage" class="muted" role="status" aria-live="polite" style="margin-top:9px"></div>
+  </div>
   <div class="row"><button id="settingsMusicBtn" type="button">♫ تغییر وضعیت موسیقی</button><button id="settingsBackBtn" type="button">بازگشت به صفحه اصلی</button></div>
   <div class="muted">فاصله اعلام اعداد ۷ ثانیه و مهلت علامت‌گذاری ۳۰ ثانیه ثابت می‌ماند.</div>
 </section>
@@ -1233,6 +1241,32 @@ $('lobbyJoinRoomBtn').addEventListener('click',openOnlineLobby);
 $('lobbyProfileBtn').addEventListener('click',showPlayerProfile);
 $('lobbySettingsBtn').addEventListener('click',()=>{$('homeLobby').classList.add('hidden');$('settingsPanel').classList.remove('hidden');$('settingsCardCount').value=$('cardCount').value;});
 $('settingsCardCount').addEventListener('change',e=>{$('cardCount').value=e.target.value;});
+$('settingsChangePasswordBtn').addEventListener('click',async()=>{
+  const button=$('settingsChangePasswordBtn'),message=$('settingsPasswordMessage');
+  const currentPassword=$('settingsCurrentPassword').value;
+  const newPassword=$('settingsNewPassword').value;
+  const confirmPassword=$('settingsConfirmPassword').value;
+  message.textContent='';
+  if(!currentSession?.access_token||!currentUser?.phone){message.textContent='نشست ورود معتبر نیست؛ دوباره وارد حساب شو.';return;}
+  if(!currentPassword||!newPassword||!confirmPassword){message.textContent='هر سه قسمت رمز را کامل کن.';return;}
+  if(newPassword.length<6){message.textContent='رمز جدید باید حداقل ۶ کاراکتر باشد.';return;}
+  if(newPassword!==confirmPassword){message.textContent='تکرار رمز جدید با رمز واردشده یکسان نیست.';return;}
+  if(currentPassword===newPassword){message.textContent='رمز جدید باید با رمز فعلی متفاوت باشد.';return;}
+  button.disabled=true;message.textContent='در حال بررسی رمز فعلی...';
+  try{
+    const verified=await authRequest('token?grant_type=password',{phone:normalizePhone(currentUser.phone),password:currentPassword});
+    if(!verified?.access_token)throw new Error('تأیید رمز فعلی انجام نشد؛ دوباره تلاش کن.');
+    currentSession=verified;saveSession(verified);
+    const response=await fetch(BAAS_URL+'/auth/v1/user',{method:'PUT',headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+verified.access_token,'Content-Type':'application/json'},body:JSON.stringify({password:newPassword})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.msg||data.message||data.error_description||'تغییر رمز انجام نشد.');
+    $('settingsCurrentPassword').value='';$('settingsNewPassword').value='';$('settingsConfirmPassword').value='';
+    message.textContent='رمز عبور با موفقیت تغییر کرد.';
+  }catch(error){
+    const msg=String(error.message||'');
+    message.textContent=msg.includes('invalid_credentials')||msg.includes('شماره موبایل یا رمز عبور اشتباه')?'رمز فعلی اشتباه است.':msg;
+  }finally{button.disabled=false;}
+});
 $('settingsMusicBtn').addEventListener('click',()=>{$('musicBtn').click();$('settingsMusicBtn').textContent=$('musicBtn').textContent;});
 $('settingsBackBtn').addEventListener('click',()=>{$('settingsPanel').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
 $('lobbySoundBtn').addEventListener('click',()=>{
