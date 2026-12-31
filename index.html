@@ -640,11 +640,15 @@ footer{padding-top:18px;color:#e7d5b5}
 .admin-muted{font-size:11px;color:#84796d;line-height:1.8}
 @media(max-width:520px){.admin-screen{margin:10px 7px;padding:12px}.admin-head h2{font-size:17px}.admin-stat b{font-size:16px}}
 
-/* Preview: larger card number grid, unchanged card width and frame */
+/* Preview: second 20% enlargement of the number grid; card width/frame styling unchanged */
 .card-grid .cell{
-  aspect-ratio:.9!important;
+  aspect-ratio:.75!important;
+  font-size:clamp(11px,3.25vw,18px)!important;
   font-weight:900!important;
   text-shadow:0 0 .25px currentColor;
+}
+@media(max-width:520px){
+  .card-grid .cell{font-size:clamp(10.8px,3.35vw,15.6px)!important}
 }
 </style>
 </head>
