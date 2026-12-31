@@ -723,7 +723,7 @@ footer{padding-top:18px;color:#e7d5b5}
     <button class="lobby-action" id="lobbyCreateRoomBtn" type="button"><span class="lobby-icon">♛</span><span class="lobby-label">ساخت میز آنلاین</span></button>
     <button class="lobby-action" id="lobbyJoinRoomBtn" type="button"><span class="lobby-icon">🔑</span><span class="lobby-label">تالار آنلاین</span></button>
     <button class="lobby-action" id="lobbyProfileBtn" type="button"><span class="lobby-icon">👤</span><span class="lobby-label">پروفایل من</span></button>
-    <button class="lobby-action" id="lobbySoundBtn" type="button"><span class="lobby-icon">♫</span><span class="lobby-label">تست صدای اعداد</span></button>
+    <button class="lobby-action" id="lobbySoundBtn" type="button"><span class="lobby-icon">🏆</span><span class="lobby-label">تست صدای خواننده</span></button>
     <button class="lobby-action" id="lobbySettingsBtn" type="button"><span class="lobby-icon">⚙</span><span class="lobby-label">تنظیمات</span></button>
   </div>
   <div class="lobby-footnote">هر میز تا ۴۰ بازیکن · ۳ کارت برای هر نفر · قرعه‌کشی مشترک و منصفانه</div>
@@ -1235,16 +1235,36 @@ $('lobbySettingsBtn').addEventListener('click',()=>{$('homeLobby').classList.add
 $('settingsCardCount').addEventListener('change',e=>{$('cardCount').value=e.target.value;});
 $('settingsMusicBtn').addEventListener('click',()=>{$('musicBtn').click();$('settingsMusicBtn').textContent=$('musicBtn').textContent;});
 $('settingsBackBtn').addEventListener('click',()=>{$('settingsPanel').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
-$('lobbySoundBtn').addEventListener('click',async()=>{
-  const button=$('lobbySoundBtn');button.disabled=true;
-  $('lobbyWelcome').textContent='در حال آماده‌سازی صدای اعداد...';
+$('lobbySoundBtn').addEventListener('click',()=>{
+  const button=$('lobbySoundBtn');
+  button.disabled=true;
+  $('lobbyWelcome').textContent='در حال پخش صدای خواننده...';
   try{
-    if(!await prepareNumberAudio())throw new Error('صدای اعداد در این مرورگر در دسترس نیست.');
-    $('lobbyWelcome').textContent='صدای اعداد فارسی در حال پخش است.';
-    [12,34,56].forEach((n,i)=>setTimeout(()=>speakNumber(n),i*1500));
-    setTimeout(()=>$('lobbyWelcome').textContent='آماده‌ای بازی کنیم؟',5000);
-  }catch(error){$('lobbyWelcome').textContent=error.message||'پخش صدا ممکن نشد.';}
-  finally{setTimeout(()=>{button.disabled=false;},5000);}
+    const audio=prepareWinnerAnnouncementAudio();
+    audio.pause();
+    audio.currentTime=0;
+    const finish=()=>{
+      button.disabled=false;
+      $('lobbyWelcome').textContent='آماده‌ای بازی کنیم؟';
+    };
+    audio.addEventListener('ended',finish,{once:true});
+    audio.addEventListener('error',()=>{
+      button.disabled=false;
+      $('lobbyWelcome').textContent='پخش صدای خواننده ناموفق بود؛ دوباره امتحان کن.';
+    },{once:true});
+    const result=audio.play();
+    if(result&&typeof result.catch==='function'){
+      result.catch(error=>{
+        console.warn('Winner voice test failed',error);
+        button.disabled=false;
+        $('lobbyWelcome').textContent='پخش صدا ممکن نشد؛ دوباره دکمه را بزن.';
+      });
+    }
+  }catch(error){
+    console.warn('Winner voice test failed',error);
+    button.disabled=false;
+    $('lobbyWelcome').textContent='فایل صدای خواننده در دسترس نیست.';
+  }
 });
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setDrawer(false);});
