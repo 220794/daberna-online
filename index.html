@@ -1293,6 +1293,7 @@ async function authRequest(path,body){
     if(code==='invalid_credentials')throw new Error('شماره موبایل یا رمز عبور اشتباه است.');
     if(code==='user_already_exists')throw new Error('این شماره قبلاً ثبت‌نام کرده است؛ از فرم ورود استفاده کن.');
     if(code==='phone_not_confirmed')throw new Error('شماره هنوز تأیید نشده است. وضعیت تأیید موبایل باید در تنظیمات Auth بررسی شود.');
+    if(msg.includes('profiles_username_key'))throw new Error('این نام وجود دارد؛ نام دیگری انتخاب کنید.');
     if(path==='verify')throw new Error('پاسخ سرور هنگام تأیید کد (HTTP '+response.status+(code?', کد '+code:'')+'): '+msg);
     throw new Error(msg);
   }
