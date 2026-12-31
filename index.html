@@ -667,7 +667,20 @@ footer{padding-top:18px;color:#e7d5b5}
       <div class="login-field"><label for="loginPassword">رمز عبور</label><input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="رمز عبور" required></div>
       <button class="login-submit" type="submit">ورود</button>
     </form>
+    <a class="register-link" id="showForgotPassword" role="button" tabindex="0">فراموشی رمز عبور؟</a>
     <a class="register-link" id="showRegister" role="button" tabindex="0">ثبت‌نام بازیکن جدید</a>
+    <form id="forgotPasswordForm" class="hidden">
+      <div class="login-field" id="forgotPhoneGroup"><label for="forgotPhone">شماره موبایل ثبت‌شده</label><input id="forgotPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09123456789" required></div>
+      <button class="login-submit" type="button" id="forgotSendCode">ارسال کد بازیابی</button>
+      <div id="forgotCodeStep" class="hidden">
+        <div class="login-field"><label for="forgotCode">کد پیامکی</label><input id="forgotCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="کد ۶ رقمی" required></div>
+        <div class="login-field"><label for="forgotNewPassword">رمز عبور جدید</label><input id="forgotNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="حداقل ۸ کاراکتر" required></div>
+        <div class="login-field"><label for="forgotRepeatPassword">تکرار رمز جدید</label><input id="forgotRepeatPassword" type="password" autocomplete="new-password" minlength="8" placeholder="رمز جدید را دوباره وارد کن" required></div>
+        <button class="login-submit" type="submit" id="forgotResetButton">ثبت رمز جدید</button>
+        <button class="login-back" type="button" id="forgotResendCode">ارسال دوباره کد</button>
+      </div>
+      <button class="login-back" type="button" id="forgotBackToLogin">بازگشت به ورود</button>
+    </form>
     <form id="registerForm" class="hidden">
       <div class="login-field"><label for="registerName">نام کاربری</label><input id="registerName" name="name" maxlength="24" autocomplete="nickname" placeholder="نامی که در بازی نمایش داده می‌شود" required></div>
       <div class="login-field"><label for="registerPhone">شماره تلفن</label><input id="registerPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="شماره تلفن" required></div>
@@ -1044,8 +1057,63 @@ function draw(){if(!game||game.over)return;const remaining=Array.from({length:90
 $('myCards').addEventListener('click',e=>{const cell=e.target.closest('.cell[data-number]');if(!cell||!game||game.over)return;const n=Number(cell.dataset.number);const me=game.human;if(!game.called.includes(n)||me.marks.includes(n))return;me.marks.push(n);me.cards.forEach(card=>{const nums=card.flat().filter(x=>x!==null);if(nums.every(x=>me.marks.includes(x)))me.done=true});render();if(me.done)finish(me);else $('status').textContent='عدد '+fa(n)+' روی کارت علامت خورد.';});
 $('startBtn').addEventListener('click',start);$('testSoundBtn').addEventListener('click',async()=>{$('status').textContent='در حال بارگذاری صدای اعداد...';if(!await prepareNumberAudio())return;$('status').textContent='آزمایش صدا: یک، بیست و پنج، نود.';[1,25,90].forEach((n,i)=>setTimeout(()=>speakNumber(n),i*2200));});$('musicBtn').addEventListener('click',async()=>{musicOn=!musicOn;$('musicBtn').textContent=musicOn?'♫ موسیقی: روشن':'♫ موسیقی: خاموش';$('musicBtn').setAttribute('aria-pressed',String(musicOn));if(musicOn)await startMusic();else stopMusic()});$('restartBtn').addEventListener('click',()=>{clearInterval(drawTimer);stopMusic();drawTimer=null;humanAutoMarkTimers.forEach(clearTimeout);humanAutoMarkTimers=[];game=null;$('game').classList.add('hidden');$('setup').classList.remove('hidden');});
 
-const loginForm=$('loginForm'),registerForm=$('registerForm'),otpForm=$('otpForm');
-let pendingOtpPhone='';
+const loginForm=$('loginForm'),registerForm=$('registerForm'),otpForm=$('otpForm'),forgotPasswordForm=$('forgotPasswordForm');
+let pendingOtpPhone='',forgotPasswordPhone='';
+function showForgotPasswordForm(){
+  loginForm.classList.add('hidden');registerForm.classList.add('hidden');otpForm.classList.add('hidden');
+  $('showRegister').classList.add('hidden');$('showForgotPassword').classList.add('hidden');
+  forgotPasswordForm.classList.remove('hidden');$('forgotPhoneGroup').classList.remove('hidden');
+  $('forgotCodeStep').classList.add('hidden');$('forgotPhone').value=$('loginPhone').value;
+  $('loginMessage').textContent='شماره موبایلی را وارد کن که با آن حساب ساخته‌ای.';
+}
+function resetForgotPasswordView(){
+  forgotPasswordPhone='';forgotPasswordForm.classList.add('hidden');
+  $('showForgotPassword').classList.remove('hidden');showLoginForm();
+}
+$('showForgotPassword').addEventListener('click',showForgotPasswordForm);
+$('showForgotPassword').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showForgotPasswordForm();}});
+$('forgotBackToLogin').addEventListener('click',resetForgotPasswordView);
+async function sendForgotPasswordCode(){
+  const b=$('forgotSendCode'),again=$('forgotResendCode');
+  const phone=normalizePhone($('forgotPhone').value);
+  b.disabled=true;if(again)again.disabled=true;
+  $('loginMessage').textContent='در حال ارسال کد بازیابی...';
+  try{
+    await authRequest('otp',{phone});
+    forgotPasswordPhone=phone;
+    $('forgotPhoneGroup').classList.add('hidden');b.classList.add('hidden');
+    $('forgotCodeStep').classList.remove('hidden');
+    $('loginMessage').textContent='اگر حسابی با این شماره وجود داشته باشد، کد بازیابی ارسال می‌شود. کد ۵ دقیقه اعتبار دارد.';
+    $('forgotCode').focus();
+  }catch(error){$('loginMessage').textContent=error.message||'ارسال کد بازیابی انجام نشد.';b.disabled=false;}
+  finally{if(again)setTimeout(()=>{again.disabled=false;},60000);}
+}
+$('forgotSendCode').addEventListener('click',()=>sendForgotPasswordCode().catch(e=>$('loginMessage').textContent=e.message||'شماره موبایل نامعتبر است.'));
+$('forgotResendCode').addEventListener('click',async()=>{
+  const b=$('forgotResendCode');b.disabled=true;
+  try{await authRequest('resend',{phone:forgotPasswordPhone,type:'sms'});$('loginMessage').textContent='درخواست ارسال دوباره ثبت شد؛ پیامک را بررسی کن.';}
+  catch(error){$('loginMessage').textContent=error.message||'ارسال دوباره کد انجام نشد.';}
+  finally{setTimeout(()=>{b.disabled=false;},60000);}
+});
+forgotPasswordForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const b=$('forgotResetButton');b.disabled=true;$('loginMessage').textContent='در حال تأیید کد و ثبت رمز جدید...';
+  try{
+    if(!forgotPasswordPhone)throw new Error('ابتدا کد بازیابی را دریافت کن.');
+    const token=$('forgotCode').value.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g,'');
+    const password=$('forgotNewPassword').value,repeat=$('forgotRepeatPassword').value;
+    if(!/^\d{6,10}$/.test(token))throw new Error('کد پیامکی باید ۶ تا ۱۰ رقم باشد.');
+    if(password.length<8)throw new Error('رمز جدید باید حداقل ۸ کاراکتر باشد.');
+    if(password!==repeat)throw new Error('تکرار رمز جدید با آن مطابقت ندارد.');
+    const session=await authRequest('verify',{type:'sms',phone:forgotPasswordPhone,token});
+    const response=await fetch(BAAS_URL+'/auth/v1/user',{method:'PUT',headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({password})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.msg||data.message||'ثبت رمز جدید انجام نشد؛ دوباره تلاش کن.');
+    forgotPasswordPhone='';await openPlayerSession(session);
+    $('status').textContent='رمز عبور با موفقیت تغییر کرد؛ وارد حساب شدی.';
+  }catch(error){$('loginMessage').textContent=error.message||'بازیابی رمز عبور انجام نشد.';}
+  finally{b.disabled=false;}
+});
 function showOtpForm(phone){
   pendingOtpPhone=phone;
   loginForm.classList.add('hidden');
@@ -1087,7 +1155,7 @@ otpForm.addEventListener('submit',async e=>{
   finally{b.disabled=false;}
 });
 function showRegisterForm(){loginForm.classList.add('hidden');$('showRegister').classList.add('hidden');registerForm.classList.remove('hidden');$('loginMessage').textContent='';}
-function showLoginForm(){registerForm.classList.add('hidden');loginForm.classList.remove('hidden');$('showRegister').classList.remove('hidden');$('loginMessage').textContent='';}
+function showLoginForm(){registerForm.classList.add('hidden');forgotPasswordForm.classList.add('hidden');loginForm.classList.remove('hidden');$('showRegister').classList.remove('hidden');$('showForgotPassword').classList.remove('hidden');$('loginMessage').textContent='';}
 $('showRegister').addEventListener('click',showRegisterForm);
 $('showRegister').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showRegisterForm();}});
 $('backToLogin').addEventListener('click',showLoginForm);
