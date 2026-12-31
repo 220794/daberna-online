@@ -1091,7 +1091,7 @@ async function sendForgotPasswordCode(){
 $('forgotSendCode').addEventListener('click',()=>sendForgotPasswordCode().catch(e=>$('loginMessage').textContent=e.message||'شماره موبایل نامعتبر است.'));
 $('forgotResendCode').addEventListener('click',async()=>{
   const b=$('forgotResendCode');b.disabled=true;
-  try{await authRequest('resend',{phone:forgotPasswordPhone,type:'sms'});$('loginMessage').textContent='درخواست ارسال دوباره ثبت شد؛ پیامک را بررسی کن.';}
+  try{await authRequest('otp',{phone:forgotPasswordPhone});$('loginMessage').textContent='درخواست ارسال دوباره ثبت شد؛ پیامک را بررسی کن.';}
   catch(error){$('loginMessage').textContent=error.message||'ارسال دوباره کد انجام نشد.';}
   finally{setTimeout(()=>{b.disabled=false;},60000);}
 });
@@ -1154,7 +1154,7 @@ otpForm.addEventListener('submit',async e=>{
   }catch(error){$('loginMessage').textContent=error.message||'تأیید شماره انجام نشد.';}
   finally{b.disabled=false;}
 });
-function showRegisterForm(){loginForm.classList.add('hidden');$('showRegister').classList.add('hidden');registerForm.classList.remove('hidden');$('loginMessage').textContent='';}
+function showRegisterForm(){loginForm.classList.add('hidden');$('showRegister').classList.add('hidden');$('showForgotPassword').classList.add('hidden');registerForm.classList.remove('hidden');$('loginMessage').textContent='';}
 function showLoginForm(){registerForm.classList.add('hidden');forgotPasswordForm.classList.add('hidden');loginForm.classList.remove('hidden');$('showRegister').classList.remove('hidden');$('showForgotPassword').classList.remove('hidden');$('loginMessage').textContent='';}
 $('showRegister').addEventListener('click',showRegisterForm);
 $('showRegister').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showRegisterForm();}});
