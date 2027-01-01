@@ -737,7 +737,7 @@ footer{padding-top:18px;color:#e7d5b5}
     <button class="lobby-action" id="lobbyCreateRoomBtn" type="button"><span class="lobby-icon">♛</span><span class="lobby-label">ساخت میز آنلاین</span></button>
     <button class="lobby-action" id="lobbyJoinRoomBtn" type="button"><span class="lobby-icon">🔑</span><span class="lobby-label">تالار آنلاین</span></button>
     <button class="lobby-action" id="lobbyProfileBtn" type="button"><span class="lobby-icon">👤</span><span class="lobby-label">پروفایل من</span></button>
-    <button class="lobby-action" id="lobbySoundBtn" type="button"><span class="lobby-icon">🏆</span><span class="lobby-label">تست صدای خواننده</span></button>
+    <button class="lobby-action" id="lobbyTopupBtn" type="button"><span class="lobby-icon">💳</span><span class="lobby-label">شارژ حساب</span></button>
     <button class="lobby-action" id="lobbySettingsBtn" type="button"><span class="lobby-icon">⚙</span><span class="lobby-label">تنظیمات</span></button>
   </div>
   <div class="lobby-footnote">هر میز تا ۴۰ بازیکن · ۳ کارت برای هر نفر · قرعه‌کشی مشترک و منصفانه</div>
@@ -753,7 +753,7 @@ footer{padding-top:18px;color:#e7d5b5}
     <button id="settingsChangePasswordBtn" type="button" style="width:100%;margin-top:10px">ثبت رمز جدید</button>
     <div id="settingsPasswordMessage" class="muted" role="status" aria-live="polite" style="margin-top:9px"></div>
   </div>
-  <div class="row"><button id="settingsMusicBtn" type="button">♫ تغییر وضعیت موسیقی</button><button id="settingsBackBtn" type="button">بازگشت به صفحه اصلی</button></div>
+  <div class="row"><button id="settingsMusicBtn" type="button">♫ تغییر وضعیت موسیقی</button><button id="settingsWinnerSoundBtn" type="button">🏆 تست صدای خواننده</button><button id="settingsBackBtn" type="button">بازگشت به صفحه اصلی</button></div><div class="muted" id="settingsWinnerSoundStatus" role="status" aria-live="polite"></div>
   <div class="muted">فاصله اعلام اعداد ۷ ثانیه است؛ هر عدد اعلام‌شده را هر زمان می‌توانی دستی علامت بزنی.</div>
 </section>
 <section class="panel hidden" id="profilePanel">
@@ -1292,6 +1292,7 @@ $('setupHomeBtn').addEventListener('click',()=>{$('setup').classList.add('hidden
 $('lobbyCreateRoomBtn').addEventListener('click',()=>{openOnlineLobby();openRoomCreateScreen();});
 $('lobbyJoinRoomBtn').addEventListener('click',openOnlineLobby);
 $('lobbyProfileBtn').addEventListener('click',showPlayerProfile);
+ $('lobbyTopupBtn').addEventListener('click',()=>{showPlayerProfile();$('walletTopupPanel').scrollIntoView({behavior:'smooth',block:'start'});});
 $('lobbySettingsBtn').addEventListener('click',()=>{$('homeLobby').classList.add('hidden');$('settingsPanel').classList.remove('hidden');$('settingsCardCount').value=$('cardCount').value;});
 $('settingsCardCount').addEventListener('change',e=>{$('cardCount').value=e.target.value;});
 $('settingsChangePasswordBtn').addEventListener('click',async()=>{
@@ -1322,35 +1323,35 @@ $('settingsChangePasswordBtn').addEventListener('click',async()=>{
 });
 $('settingsMusicBtn').addEventListener('click',()=>{$('musicBtn').click();$('settingsMusicBtn').textContent=$('musicBtn').textContent;});
 $('settingsBackBtn').addEventListener('click',()=>{$('settingsPanel').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
-$('lobbySoundBtn').addEventListener('click',()=>{
-  const button=$('lobbySoundBtn');
+$('settingsWinnerSoundBtn').addEventListener('click',()=>{
+  const button=$('settingsWinnerSoundBtn'),status=$('settingsWinnerSoundStatus');
   button.disabled=true;
-  $('lobbyWelcome').textContent='در حال پخش صدای خواننده...';
+  status.textContent='در حال پخش صدای خواننده...';
   try{
     const audio=prepareWinnerAnnouncementAudio();
     audio.pause();
     audio.currentTime=0;
     const finish=()=>{
       button.disabled=false;
-      $('lobbyWelcome').textContent='آماده‌ای بازی کنیم؟';
+      status.textContent='پخش صدای خواننده تمام شد.';
     };
     audio.addEventListener('ended',finish,{once:true});
     audio.addEventListener('error',()=>{
       button.disabled=false;
-      $('lobbyWelcome').textContent='پخش صدای خواننده ناموفق بود؛ دوباره امتحان کن.';
+      status.textContent='پخش صدای خواننده ناموفق بود؛ دوباره امتحان کن.';
     },{once:true});
     const result=audio.play();
     if(result&&typeof result.catch==='function'){
       result.catch(error=>{
         console.warn('Winner voice test failed',error);
         button.disabled=false;
-        $('lobbyWelcome').textContent='پخش صدا ممکن نشد؛ دوباره دکمه را بزن.';
+        status.textContent='پخش صدا ممکن نشد؛ دوباره دکمه را بزن.';
       });
     }
   }catch(error){
     console.warn('Winner voice test failed',error);
     button.disabled=false;
-    $('lobbyWelcome').textContent='فایل صدای خواننده در دسترس نیست.';
+    status.textContent='فایل صدای خواننده در دسترس نیست.';
   }
 });
 
