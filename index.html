@@ -46,6 +46,11 @@ body{min-height:100vh;background:radial-gradient(circle at 15% 15%,#34765c 0,#17
 @media(max-width:520px){.login-box{padding:23px 18px}.float-number.n1{font-size:58px}.float-number.n2{font-size:46px}.float-card{width:82px;height:116px}}
 
 
+/* Withdrawal screen */
+#withdrawalPanel .topup-notice{margin:12px 0;padding:13px 14px;border-radius:13px;background:linear-gradient(145deg,#fff0d6,#f7dfb8);border:1px solid #d9ad55;color:#681b38;font-weight:800;text-align:center;line-height:1.9}
+#withdrawalPanel .topup-form>div{margin-bottom:14px}
+#withdrawalPanel #withdrawalBackBtn{width:100%}
+
 /* Simple player profile */
 .profile-top{display:flex;align-items:center;gap:13px;margin-bottom:16px}
 .profile-avatar{width:58px;height:58px;flex:0 0 58px;border-radius:50%;display:grid;place-items:center;background:#e8f0e9;color:var(--green);font-size:25px;font-weight:900;border:2px solid #d5e4d8}
@@ -717,7 +722,7 @@ footer{padding-top:18px;color:#e7d5b5}
 <div class="drawer-backdrop" id="drawerBackdrop"></div>
 <aside class="side-drawer" id="sideDrawer" aria-label="منوی اصلی" aria-hidden="true">
   <div class="drawer-head"><span>منوی دبرنا</span><button class="drawer-close" id="drawerClose" type="button" aria-label="بستن منو">✕</button></div>
-  <button class="drawer-profile" id="drawerProfileBtn" type="button">👤 پروفایل من</button>
+  <button class="drawer-profile" id="drawerSettingsBtn" type="button">⚙ تنظیمات</button>
   <button class="drawer-profile hidden" id="drawerAdminBtn" type="button">♛ پنل مدیریت</button>
   <a class="drawer-profile" id="drawerAndroidDownload" href="https://github.com/220794/daberna-online/releases/download/android-v1.0.6/Daberna-Online.apk" style="display:block;text-decoration:none;text-align:right" aria-label="دانلود اپلیکیشن اندروید">⬇️ دانلود اپلیکیشن اندروید</a>
   <button class="drawer-profile" id="drawerLogoutBtn" type="button">🚪 خروج</button>
@@ -781,7 +786,7 @@ footer{padding-top:18px;color:#e7d5b5}
     <button class="lobby-action primary" id="lobbyPracticeBtn" type="button"><span class="lobby-icon">🎲</span><span class="lobby-label">بازی با ربات‌ها</span></button>
     <button class="lobby-action" id="lobbyCreateRoomBtn" type="button"><span class="lobby-icon">♛</span><span class="lobby-label">ساخت میز آنلاین</span></button>
     <button class="lobby-action" id="lobbyJoinRoomBtn" type="button"><span class="lobby-icon">🔑</span><span class="lobby-label">تالار آنلاین</span></button>
-    <button class="lobby-action" id="lobbyProfileBtn" type="button"><span class="lobby-icon">👤</span><span class="lobby-label">پروفایل من</span></button>
+    <button class="lobby-action" id="lobbyWithdrawalBtn" type="button"><span class="lobby-icon">💸</span><span class="lobby-label">برداشت حساب</span></button>
     <button class="lobby-action" id="lobbyTopupBtn" type="button"><span class="lobby-icon">💳</span><span class="lobby-label">شارژ حساب</span></button>
     <button class="lobby-action" id="lobbySettingsBtn" type="button"><span class="lobby-icon">⚙</span><span class="lobby-label">تنظیمات</span></button>
   </div>
@@ -800,6 +805,15 @@ footer{padding-top:18px;color:#e7d5b5}
   </div>
   <div class="row"><button id="settingsMusicBtn" type="button">♫ تغییر وضعیت موسیقی</button><button id="settingsWinnerSoundBtn" type="button">🏆 تست صدای خواننده</button><button id="settingsBackBtn" type="button">بازگشت به صفحه اصلی</button></div><div class="muted" id="settingsWinnerSoundStatus" role="status" aria-live="polite"></div>
   <div class="muted">فاصله اعلام اعداد ۷ ثانیه است؛ هر عدد اعلام‌شده را هر زمان می‌توانی دستی علامت بزنی.</div>
+</section>
+<section class="panel hidden" id="withdrawalPanel">
+  <h2>برداشت حساب</h2>
+  <form id="withdrawalForm" class="topup-form" autocomplete="off">
+    <div><label for="withdrawalAmount">مبلغ برداشت (تومان)</label><input id="withdrawalAmount" type="text" inputmode="numeric" placeholder="مبلغ موردنظر را وارد کنید" required></div>
+    <div><label for="withdrawalCard">شماره کارت ۱۶ رقمی که با آن حسابتان را شارژ کردید</label><input id="withdrawalCard" type="text" inputmode="numeric" maxlength="19" placeholder="شماره ۱۶ رقمی کارت" required></div>
+    <div class="topup-notice">در صورت مغایرت برداشت انجام نمی‌شود.</div>
+    <button id="withdrawalBackBtn" type="button">بازگشت</button>
+  </form>
 </section>
 <section class="panel hidden" id="profilePanel">
   <h2>پروفایل بازیکن</h2>
@@ -1306,6 +1320,16 @@ $('walletTopupForm')?.addEventListener('submit',async e=>{
   finally{button.disabled=false;}
 });
 
+function showWithdrawalPanel(){
+  $('homeLobby').classList.add('hidden');
+  $('settingsPanel').classList.add('hidden');
+  $('profilePanel').classList.add('hidden');
+  $('setup').classList.add('hidden');
+  $('game').classList.add('hidden');
+  $('withdrawalPanel').classList.remove('hidden');
+  $('withdrawalAmount').value='';
+  $('withdrawalCard').value='';
+}
 function showPlayerProfile(){
   returnFromProfile=game?'game':(!$('homeLobby').classList.contains('hidden')?'home':(!$('settingsPanel').classList.contains('hidden')?'settings':'setup'));
   $('homeLobby').classList.add('hidden');$('settingsPanel').classList.add('hidden');
@@ -1330,7 +1354,7 @@ function setDrawer(open){
 menuToggle.addEventListener('click',()=>setDrawer(!sideDrawer.classList.contains('open')));
 $('drawerClose').addEventListener('click',()=>setDrawer(false));
 drawerBackdrop.addEventListener('click',()=>setDrawer(false));
-$('drawerProfileBtn').addEventListener('click',()=>{setDrawer(false);showPlayerProfile();});
+$('drawerSettingsBtn').addEventListener('click',()=>{setDrawer(false);$('homeLobby').classList.add('hidden');$('settingsPanel').classList.remove('hidden');$('settingsCardCount').value=$('cardCount').value;});
 
 function showLogoutConfirmation(){
   const overlay=$('logoutConfirmOverlay');
@@ -1390,7 +1414,7 @@ $('lobbyPracticeBtn').addEventListener('click',()=>{$('homeLobby').classList.add
 $('setupHomeBtn').addEventListener('click',()=>{$('setup').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
 $('lobbyCreateRoomBtn').addEventListener('click',()=>{openOnlineLobby();openRoomCreateScreen();});
 $('lobbyJoinRoomBtn').addEventListener('click',openOnlineLobby);
-$('lobbyProfileBtn').addEventListener('click',showPlayerProfile);
+$('lobbyWithdrawalBtn').addEventListener('click',showWithdrawalPanel);
  $('lobbyTopupBtn').addEventListener('click',()=>{showPlayerProfile();$('walletTopupPanel').scrollIntoView({behavior:'smooth',block:'start'});});
 $('lobbySettingsBtn').addEventListener('click',()=>{$('homeLobby').classList.add('hidden');$('settingsPanel').classList.remove('hidden');$('settingsCardCount').value=$('cardCount').value;});
 $('settingsCardCount').addEventListener('change',e=>{$('cardCount').value=e.target.value;});
@@ -1422,6 +1446,7 @@ $('settingsChangePasswordBtn').addEventListener('click',async()=>{
 });
 $('settingsMusicBtn').addEventListener('click',()=>{$('musicBtn').click();$('settingsMusicBtn').textContent=$('musicBtn').textContent;});
 $('settingsBackBtn').addEventListener('click',()=>{$('settingsPanel').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
+$('withdrawalBackBtn').addEventListener('click',()=>{$('withdrawalPanel').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
 $('settingsWinnerSoundBtn').addEventListener('click',()=>{
   const button=$('settingsWinnerSoundBtn'),status=$('settingsWinnerSoundStatus');
   button.disabled=true;
