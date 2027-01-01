@@ -812,7 +812,7 @@ footer{padding-top:18px;color:#e7d5b5}
   <div class="muted" id="withdrawalBalance" style="margin:8px 0 16px">در حال دریافت موجودی کیف پول…</div>
   <form id="withdrawalForm" class="topup-form" autocomplete="off">
     <div><label for="withdrawalAmount">مبلغ برداشت (تومان)</label><input id="withdrawalAmount" type="text" inputmode="numeric" placeholder="مبلغ موردنظر را وارد کنید" required></div>
-    <div><label for="withdrawalCard">چهار رقم آخر کارت بانکی که با آن حساب را شارژ کردید</label><input id="withdrawalCard" type="text" inputmode="numeric" maxlength="4" pattern="[0-9۰-۹٠-٩]{4}" placeholder="مثلاً ۱۲۳۴" required></div>
+    <div><label for="withdrawalCard">شماره ۱۶ رقمی کارت بانکی</label><input id="withdrawalCard" type="text" inputmode="numeric" maxlength="19" pattern="[0-9۰-۹٠-٩\s-]{16,19}" placeholder="شماره کامل کارت را وارد کنید" required></div>
     <div class="topup-notice">در صورت مغایرت شماره کارت با شماره کارتی که حساب را شارژ کردید برداشت انجام نمی‌شود.</div>
     <button id="withdrawalSubmitBtn" type="submit">برداشت</button>
     <div class="topup-muted" id="withdrawalFormStatus" role="status" aria-live="polite"></div>
@@ -1473,10 +1473,10 @@ $('withdrawalForm').addEventListener('submit',async e=>{
   button.disabled=true;status.textContent='در حال بررسی و ثبت درخواست برداشت…';
   try{
     const amount=Number(topupAsciiDigits($('withdrawalAmount').value).replace(/[\s,٬]/g,''));
-    const cardLast4=topupAsciiDigits($('withdrawalCard').value).replace(/\D/g,'');
+    const cardNumber=topupAsciiDigits($('withdrawalCard').value).replace(/\D/g,'');
     if(!Number.isSafeInteger(amount)||amount<=0)throw new Error('مبلغ برداشت را به‌صورت عدد صحیح و بیشتر از صفر وارد کن.');
-    if(!/^\d{4}$/.test(cardLast4))throw new Error('چهار رقم آخر کارت را درست وارد کن.');
-    await onlineRpc('daberna_create_withdrawal_request',{p_amount:amount,p_card_last4:cardLast4});
+    if(!/^\d{16}$/.test(cardNumber))throw new Error('شماره کارت باید ۱۶ رقم باشد.');
+    await onlineRpc('daberna_create_withdrawal_request_full_card',{p_amount:amount,p_card_number:cardNumber});
     await refreshWalletData();
     $('withdrawalBalance').textContent='موجودی فعلی کیف پول: '+Number(currentWalletBalance||0).toLocaleString('fa-IR')+' تومان';
     $('withdrawalAmount').value='';$('withdrawalCard').value='';
@@ -2156,8 +2156,8 @@ async function adminLoad(tab=adminCurrentTab){
    const selectedWithdrawalStatus=priorWithdrawalStatus;
    const rows=await adminRpc('daberna_admin_list_withdrawal_requests',{p_status:selectedWithdrawalStatus||null,p_limit:100});
    const statusLabel=v=>v==='paid'?'پرداخت‌شده':v==='rejected'?'ردشده':'در انتظار پرداخت';
-   const items=(Array.isArray(rows)?rows:[]).map(r=>'<tr><td>'+adminEsc(new Date(r.created_at).toLocaleString('fa-IR'))+'</td><td>'+adminEsc(r.username)+' · '+adminEsc(r.player_id)+'</td><td>'+adminFa(r.amount)+' تومان</td><td>•••• '+adminEsc(r.card_last4||'—')+'</td><td><span class="topup-status '+adminEsc(r.status)+'">'+statusLabel(r.status)+'</span></td><td>'+adminEsc(r.review_note||'—')+'</td><td>'+(r.status==='pending'?'<button class="admin-action" data-withdrawal-paid="'+adminEsc(r.id)+'">ثبت پرداخت</button><button class="admin-action danger" data-withdrawal-reject="'+adminEsc(r.id)+'">رد و بازگشت وجه</button>':'')+'</td></tr>');
-   $('adminContent').innerHTML='<div class="admin-card"><div class="admin-row"><h3 style="margin:0;flex:1">درخواست‌های برداشت کاربران</h3><select id="adminWithdrawalStatus"><option value="pending" '+(selectedWithdrawalStatus==='pending'?'selected':'')+'>در انتظار بررسی</option><option value="paid" '+(selectedWithdrawalStatus==='paid'?'selected':'')+'>پرداخت‌شده</option><option value="rejected" '+(selectedWithdrawalStatus==='rejected'?'selected':'')+'>ردشده</option><option value="" '+(selectedWithdrawalStatus===''?'selected':'')+'>همه درخواست‌ها</option></select><button class="admin-action alt" id="adminRefreshWithdrawals">به‌روزرسانی</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>زمان</th><th>کاربر</th><th>مبلغ</th><th>کارت مبدأ</th><th>وضعیت</th><th>یادداشت</th><th>عملیات</th></tr></thead><tbody>'+(items.join('')||'<tr><td colspan="7">درخواستی برای این وضعیت ثبت نشده است.</td></tr>')+'</tbody></table></div><p class="admin-muted">«ثبت پرداخت» را فقط بعد از واریز واقعی وجه به کارت کاربر بزن. با رد درخواست، مبلغ کسرشده به کیف پول کاربر برمی‌گردد. هر درخواست فقط یک‌بار قابل بررسی است.</p></div>';
+   const items=(Array.isArray(rows)?rows:[]).map(r=>'<tr><td>'+adminEsc(new Date(r.created_at).toLocaleString('fa-IR'))+'</td><td>'+adminEsc(r.username)+' · '+adminEsc(r.player_id)+'</td><td>'+adminFa(r.amount)+' تومان</td><td>•••• '+adminEsc(r.card_number||('•••• '+(r.card_last4||'—')))+'</td><td><span class="topup-status '+adminEsc(r.status)+'">'+statusLabel(r.status)+'</span></td><td>'+adminEsc(r.review_note||'—')+'</td><td>'+(r.status==='pending'?'<button class="admin-action" data-withdrawal-paid="'+adminEsc(r.id)+'">ثبت پرداخت</button><button class="admin-action danger" data-withdrawal-reject="'+adminEsc(r.id)+'">رد و بازگشت وجه</button>':'')+'</td></tr>');
+   $('adminContent').innerHTML='<div class="admin-card"><div class="admin-row"><h3 style="margin:0;flex:1">درخواست‌های برداشت کاربران</h3><select id="adminWithdrawalStatus"><option value="pending" '+(selectedWithdrawalStatus==='pending'?'selected':'')+'>در انتظار بررسی</option><option value="paid" '+(selectedWithdrawalStatus==='paid'?'selected':'')+'>پرداخت‌شده</option><option value="rejected" '+(selectedWithdrawalStatus==='rejected'?'selected':'')+'>ردشده</option><option value="" '+(selectedWithdrawalStatus===''?'selected':'')+'>همه درخواست‌ها</option></select><button class="admin-action alt" id="adminRefreshWithdrawals">به‌روزرسانی</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>زمان</th><th>کاربر</th><th>مبلغ</th><th>شماره کارت</th><th>وضعیت</th><th>یادداشت</th><th>عملیات</th></tr></thead><tbody>'+(items.join('')||'<tr><td colspan="7">درخواستی برای این وضعیت ثبت نشده است.</td></tr>')+'</tbody></table></div><p class="admin-muted">«ثبت پرداخت» را فقط بعد از واریز واقعی وجه به کارت کاربر بزن. با رد درخواست، مبلغ کسرشده به کیف پول کاربر برمی‌گردد. هر درخواست فقط یک‌بار قابل بررسی است.</p></div>';
   }else if(tab==='finance'){
    const range=$('adminFinanceRange')?.value||'all',now=new Date();let from=null;
    if(range==='today'){from=new Date(now);from.setHours(0,0,0,0);}
