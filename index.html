@@ -614,6 +614,20 @@ footer{padding-top:18px;color:#e7d5b5}
 .wallet-transaction small{display:block;color:var(--muted);margin-top:4px}
 .wallet-transaction strong{white-space:nowrap;font-size:12px}
 .wallet-transaction .positive{color:#18734d}.wallet-transaction .negative{color:#a34825}
+
+.logout-confirm-overlay{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(24,13,18,.68);backdrop-filter:blur(5px)}
+.logout-confirm-overlay.hidden{display:none!important}
+.logout-confirm-card{width:min(100%,360px);position:relative;overflow:hidden;text-align:center;padding:27px 23px 22px;border:1px solid #d9bd7a;border-radius:22px;background:linear-gradient(155deg,#fffdf7 0%,#f8f0df 100%);box-shadow:0 8px 0 #4d1a2b,0 22px 65px #10070b80;color:#38232a}
+.logout-confirm-card:before{content:"";position:absolute;top:0;left:0;right:0;height:7px;background:linear-gradient(90deg,#9b6c2c,#f2d58c,#9b6c2c)}
+.logout-confirm-emblem{width:58px;height:58px;margin:0 auto 13px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,#7b2942,#4e172d);border:2px solid #d9b86c;box-shadow:0 4px 0 #32101e;color:#f5d98e;font-size:27px}
+.logout-confirm-title{margin:0 0 9px;color:#67243b;font-size:19px;font-weight:900}
+.logout-confirm-message{margin:0 auto 22px;color:#66545a;font-size:13px;line-height:2}
+.logout-confirm-actions{display:flex;gap:10px}
+.logout-confirm-actions button{flex:1;min-height:46px;border-radius:12px;font-size:13px;font-weight:900}
+.logout-confirm-cancel{background:linear-gradient(180deg,#fff,#eee5d6)!important;color:#613348!important;border:1px solid #d8c49c!important;box-shadow:0 3px 0 #d8c49c}
+.logout-confirm-accept{background:linear-gradient(180deg,#8a3450,#5c1c35)!important;color:#fff8e9!important;border:1px solid #a96b59!important;box-shadow:0 3px 0 #3e1225}
+.logout-confirm-actions button:active{transform:translateY(2px);box-shadow:none}
+@media(max-width:380px){.logout-confirm-card{padding:24px 17px 18px}.logout-confirm-title{font-size:17px}}
 </style>
 
 <style>
@@ -727,6 +741,17 @@ footer{padding-top:18px;color:#e7d5b5}
 </script>
   <div class="drawer-note">مشاهده کد بازیکن و اطلاعات حساب</div>
 </aside>
+<div class="logout-confirm-overlay hidden" id="logoutConfirmOverlay" role="dialog" aria-modal="true" aria-labelledby="logoutConfirmTitle" aria-describedby="logoutConfirmMessage" dir="rtl">
+  <div class="logout-confirm-card">
+    <div class="logout-confirm-emblem" aria-hidden="true">↪</div>
+    <h2 class="logout-confirm-title" id="logoutConfirmTitle">خروج از حساب کاربری</h2>
+    <p class="logout-confirm-message" id="logoutConfirmMessage">آیا قصد خروج از بازی را دارید؟<br>برای خروج از حساب، تأیید را انتخاب کنید.</p>
+    <div class="logout-confirm-actions">
+      <button class="logout-confirm-cancel" id="logoutConfirmCancel" type="button">انصراف</button>
+      <button class="logout-confirm-accept" id="logoutConfirmAccept" type="button">بله، خارج می‌شوم</button>
+    </div>
+  </div>
+</div>
 <section class="admin-screen hidden" id="adminPanel" dir="rtl">
   <div class="admin-head"><div><h2>پنل مدیریت دبرنا</h2><div class="admin-sub">دسترسی مالک · شناسه بازیکن ۱۰۰۰۰۰۱</div></div><button class="admin-close" id="adminCloseBtn" type="button">بازگشت</button></div>
   <div class="admin-tabs" id="adminTabs">
@@ -1307,8 +1332,31 @@ $('drawerClose').addEventListener('click',()=>setDrawer(false));
 drawerBackdrop.addEventListener('click',()=>setDrawer(false));
 $('drawerProfileBtn').addEventListener('click',()=>{setDrawer(false);showPlayerProfile();});
 
+function showLogoutConfirmation(){
+  const overlay=$('logoutConfirmOverlay');
+  overlay.classList.remove('hidden');
+  return new Promise(resolve=>{
+    const cancel=$('logoutConfirmCancel'),accept=$('logoutConfirmAccept');
+    const finish=value=>{
+      overlay.classList.add('hidden');
+      cancel.removeEventListener('click',onCancel);
+      accept.removeEventListener('click',onAccept);
+      overlay.removeEventListener('click',onBackdrop);
+      document.removeEventListener('keydown',onKey);
+      resolve(value);
+    };
+    const onCancel=()=>finish(false),onAccept=()=>finish(true);
+    const onBackdrop=e=>{if(e.target===overlay)finish(false);};
+    const onKey=e=>{if(e.key==='Escape')finish(false);};
+    cancel.addEventListener('click',onCancel);
+    accept.addEventListener('click',onAccept);
+    overlay.addEventListener('click',onBackdrop);
+    document.addEventListener('keydown',onKey);
+    cancel.focus();
+  });
+}
 async function logoutPlayer(){
-  if(!confirm('آیا قصد خروج از بازی را دارید؟'))return;
+  if(!await showLogoutConfirmation())return;
   const token=currentSession?.access_token||sessionStorage.getItem('daberna_access_token');
   const button=$('drawerLogoutBtn');if(button)button.disabled=true;
   try{
