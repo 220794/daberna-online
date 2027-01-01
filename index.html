@@ -786,9 +786,9 @@ footer{padding-top:18px;color:#e7d5b5}
     <button class="lobby-action primary" id="lobbyPracticeBtn" type="button"><span class="lobby-icon">🎲</span><span class="lobby-label">بازی با ربات‌ها</span></button>
     <button class="lobby-action" id="lobbyCreateRoomBtn" type="button"><span class="lobby-icon">♛</span><span class="lobby-label">ساخت میز آنلاین</span></button>
     <button class="lobby-action" id="lobbyJoinRoomBtn" type="button"><span class="lobby-icon">🔑</span><span class="lobby-label">تالار آنلاین</span></button>
-    <button class="lobby-action" id="lobbyWithdrawalBtn" type="button"><span class="lobby-icon">💸</span><span class="lobby-label">برداشت حساب</span></button>
-    <button class="lobby-action" id="lobbyTopupBtn" type="button"><span class="lobby-icon">💳</span><span class="lobby-label">شارژ حساب</span></button>
     <button class="lobby-action" id="lobbySettingsBtn" type="button"><span class="lobby-icon">⚙</span><span class="lobby-label">تنظیمات</span></button>
+    <button class="lobby-action" id="lobbyTopupBtn" type="button"><span class="lobby-icon">💳</span><span class="lobby-label">شارژ حساب</span></button>
+    <button class="lobby-action" id="lobbyWithdrawalBtn" type="button"><span class="lobby-icon">💸</span><span class="lobby-label">برداشت حساب</span></button>
   </div>
   <div class="lobby-footnote">هر میز تا ۴۰ بازیکن · ۳ کارت برای هر نفر · قرعه‌کشی مشترک و منصفانه</div>
 </section>
@@ -808,12 +808,16 @@ footer{padding-top:18px;color:#e7d5b5}
 </section>
 <section class="panel hidden" id="withdrawalPanel">
   <h2>برداشت حساب</h2>
+  <div class="muted" id="withdrawalBalance" style="margin:8px 0 16px">در حال دریافت موجودی کیف پول…</div>
   <form id="withdrawalForm" class="topup-form" autocomplete="off">
     <div><label for="withdrawalAmount">مبلغ برداشت (تومان)</label><input id="withdrawalAmount" type="text" inputmode="numeric" placeholder="مبلغ موردنظر را وارد کنید" required></div>
-    <div><label for="withdrawalCard">شماره کارت ۱۶ رقمی که با آن حسابتان را شارژ کردید</label><input id="withdrawalCard" type="text" inputmode="numeric" maxlength="19" placeholder="شماره ۱۶ رقمی کارت" required></div>
-    <div class="topup-notice">در صورت مغایرت برداشت انجام نمی‌شود.</div>
+    <div><label for="withdrawalCard">چهار رقم آخر کارت بانکی که با آن حساب را شارژ کردید</label><input id="withdrawalCard" type="text" inputmode="numeric" maxlength="4" pattern="[0-9۰-۹٠-٩]{4}" placeholder="مثلاً ۱۲۳۴" required></div>
+    <div class="topup-notice">در صورت مغایرت شماره کارت با شماره کارتی که حساب را شارژ کردید برداشت انجام نمی‌شود.</div>
+    <button id="withdrawalSubmitBtn" type="submit">برداشت</button>
+    <div class="topup-muted" id="withdrawalFormStatus" role="status" aria-live="polite"></div>
     <button id="withdrawalBackBtn" type="button">بازگشت</button>
   </form>
+  <div class="wallet-history" style="margin-top:18px"><h3>درخواست‌های برداشت من</h3><div id="myWithdrawalRequests" class="wallet-transactions"><div class="muted">در حال دریافت سوابق…</div></div></div>
 </section>
 <section class="panel hidden" id="profilePanel">
   <h2>پروفایل بازیکن</h2>
@@ -1320,6 +1324,14 @@ $('walletTopupForm')?.addEventListener('submit',async e=>{
   finally{button.disabled=false;}
 });
 
+async function loadMyWithdrawalRequests(){
+  const target=$('myWithdrawalRequests');if(!target)return;
+  try{
+    const rows=await onlineRpc('daberna_get_my_withdrawal_requests',{p_limit:20});
+    const statusLabel=v=>v==='paid'?'پرداخت‌شده':v==='rejected'?'رد شده':'در انتظار پرداخت';
+    target.innerHTML=Array.isArray(rows)&&rows.length?rows.map(r=>'<div class="wallet-transaction"><div><b>'+Number(r.amount||0).toLocaleString('fa-IR')+' تومان · '+statusLabel(r.status)+'</b><small>'+(r.created_at?new Date(r.created_at).toLocaleString('fa-IR'):'')+'</small></div><strong>•••• '+walletEscape(r.card_last4||'')+'</strong></div>').join(''):'<div class="muted">هنوز درخواست برداشتی ثبت نکرده‌ای.</div>';
+  }catch(error){target.textContent='دریافت سوابق برداشت ناموفق بود.';}
+}
 function showWithdrawalPanel(){
   $('homeLobby').classList.add('hidden');
   $('settingsPanel').classList.add('hidden');
@@ -1329,6 +1341,13 @@ function showWithdrawalPanel(){
   $('withdrawalPanel').classList.remove('hidden');
   $('withdrawalAmount').value='';
   $('withdrawalCard').value='';
+  $('withdrawalFormStatus').textContent='';
+  $('withdrawalBalance').textContent='در حال دریافت موجودی کیف پول…';
+  $('withdrawalPanel').classList.remove('hidden');
+  refreshWalletData().then(ok=>{
+    $('withdrawalBalance').textContent=ok?'موجودی فعلی کیف پول: '+Number(currentWalletBalance||0).toLocaleString('fa-IR')+' تومان':'دریافت موجودی ناموفق بود.';
+  });
+  loadMyWithdrawalRequests();
 }
 function showPlayerProfile(){
   returnFromProfile=game?'game':(!$('homeLobby').classList.contains('hidden')?'home':(!$('settingsPanel').classList.contains('hidden')?'settings':'setup'));
@@ -1447,6 +1466,26 @@ $('settingsChangePasswordBtn').addEventListener('click',async()=>{
 $('settingsMusicBtn').addEventListener('click',()=>{$('musicBtn').click();$('settingsMusicBtn').textContent=$('musicBtn').textContent;});
 $('settingsBackBtn').addEventListener('click',()=>{$('settingsPanel').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
 $('withdrawalBackBtn').addEventListener('click',()=>{$('withdrawalPanel').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
+$('withdrawalForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const button=$('withdrawalSubmitBtn'),status=$('withdrawalFormStatus');
+  button.disabled=true;status.textContent='در حال بررسی و ثبت درخواست برداشت…';
+  try{
+    const amount=Number(topupAsciiDigits($('withdrawalAmount').value).replace(/[\s,٬]/g,''));
+    const cardLast4=topupAsciiDigits($('withdrawalCard').value).replace(/\D/g,'');
+    if(!Number.isSafeInteger(amount)||amount<=0)throw new Error('مبلغ برداشت را به‌صورت عدد صحیح و بیشتر از صفر وارد کن.');
+    if(!/^\d{4}$/.test(cardLast4))throw new Error('چهار رقم آخر کارت را درست وارد کن.');
+    await onlineRpc('daberna_create_withdrawal_request',{p_amount:amount,p_card_last4:cardLast4});
+    await refreshWalletData();
+    $('withdrawalBalance').textContent='موجودی فعلی کیف پول: '+Number(currentWalletBalance||0).toLocaleString('fa-IR')+' تومان';
+    $('withdrawalAmount').value='';$('withdrawalCard').value='';
+    status.textContent='درخواست برداشت ثبت شد و مبلغ از کیف پول کسر شد. پرداخت بانکی پس از بررسی درخواست انجام می‌شود.';
+    await loadMyWithdrawalRequests();
+  }catch(error){
+    const msg=String(error.message||'');
+    status.textContent=msg.includes('withdrawal_card_mismatch')?'شماره کارت با کارت ثبت‌شده برای شارژ حساب مطابقت ندارد.':msg.includes('insufficient_wallet_balance')?'موجودی کیف پول برای این برداشت کافی نیست.':msg.includes('withdrawal_card_last4_invalid')?'چهار رقم آخر کارت را درست وارد کن.':msg||'ثبت درخواست برداشت انجام نشد.';
+  }finally{button.disabled=false;}
+});
 $('settingsWinnerSoundBtn').addEventListener('click',()=>{
   const button=$('settingsWinnerSoundBtn'),status=$('settingsWinnerSoundStatus');
   button.disabled=true;
