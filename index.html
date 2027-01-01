@@ -722,7 +722,7 @@ footer{padding-top:18px;color:#e7d5b5}
 <div class="drawer-backdrop" id="drawerBackdrop"></div>
 <aside class="side-drawer" id="sideDrawer" aria-label="منوی اصلی" aria-hidden="true">
   <div class="drawer-head"><span>منوی دبرنا</span><button class="drawer-close" id="drawerClose" type="button" aria-label="بستن منو">✕</button></div>
-  <button class="drawer-profile" id="drawerSettingsBtn" type="button">⚙ تنظیمات</button>
+  <button class="drawer-profile" id="drawerProfileBtn" type="button">👤 پروفایل من</button>
   <button class="drawer-profile hidden" id="drawerAdminBtn" type="button">♛ پنل مدیریت</button>
   <a class="drawer-profile" id="drawerAndroidDownload" href="https://github.com/220794/daberna-online/releases/download/android-v1.0.6/Daberna-Online.apk" style="display:block;text-decoration:none;text-align:right" aria-label="دانلود اپلیکیشن اندروید">⬇️ دانلود اپلیکیشن اندروید</a>
   <button class="drawer-profile" id="drawerLogoutBtn" type="button">🚪 خروج</button>
@@ -764,6 +764,7 @@ footer{padding-top:18px;color:#e7d5b5}
     <button type="button" data-admin-tab="rooms">مدیریت میزها</button>
     <button type="button" data-admin-tab="users">کاربران و کیف پول</button>
     <button type="button" data-admin-tab="topups">درخواست‌های شارژ</button>
+    <button type="button" data-admin-tab="withdrawals">درخواست‌های برداشت</button>
     <button type="button" data-admin-tab="finance">گزارش مالی</button>
     <button type="button" data-admin-tab="settings">تنظیمات</button>
     <button type="button" data-admin-tab="audit">گزارش فعالیت‌ها</button>
@@ -1373,7 +1374,7 @@ function setDrawer(open){
 menuToggle.addEventListener('click',()=>setDrawer(!sideDrawer.classList.contains('open')));
 $('drawerClose').addEventListener('click',()=>setDrawer(false));
 drawerBackdrop.addEventListener('click',()=>setDrawer(false));
-$('drawerSettingsBtn').addEventListener('click',()=>{setDrawer(false);$('homeLobby').classList.add('hidden');$('settingsPanel').classList.remove('hidden');$('settingsCardCount').value=$('cardCount').value;});
+$('drawerProfileBtn').addEventListener('click',()=>{setDrawer(false);showPlayerProfile();});
 
 function showLogoutConfirmation(){
   const overlay=$('logoutConfirmOverlay');
@@ -2150,6 +2151,12 @@ async function adminLoad(tab=adminCurrentTab){
     return '<tr><td>'+adminEsc(new Date(r.created_at).toLocaleString('fa-IR'))+'</td><td>'+adminEsc(r.username)+' · '+adminEsc(r.player_id)+'</td><td>'+adminFa(r.amount)+' تومان</td><td>•••• '+adminEsc(r.source_card_last4||'—')+'</td><td>'+adminEsc(r.transfer_reference)+'</td><td>'+receipt+'</td><td><span class="topup-status '+adminEsc(r.status)+'">'+topupStatusLabel(r.status)+'</span></td><td>'+(r.status==='pending'?'<button class="admin-action" data-topup-approve="'+adminEsc(r.id)+'">تأیید و شارژ</button><button class="admin-action danger" data-topup-reject="'+adminEsc(r.id)+'">رد درخواست</button>':'')+'</td></tr>';
    }));
    $('adminContent').innerHTML='<div class="admin-card"><h3>تنظیم کارت مقصد</h3><div class="admin-row"><label>شماره کارت مقصد</label><input id="adminTopupCard" inputmode="numeric" maxlength="19" placeholder="شماره ۱۶ رقمی کارت" value="'+adminEsc(instructions.destination_card||'')+'"></div><div class="admin-row"><label>نام صاحب کارت</label><input id="adminTopupName" maxlength="100" value="'+adminEsc(instructions.destination_name||'')+'"></div><button class="admin-action" id="adminSaveTopupDestination">ذخیره کارت مقصد</button><p class="admin-muted">شماره کارت فقط در جدول خصوصی ذخیره می‌شود و از کد عمومی سایت خوانده نمی‌شود.</p></div><div class="admin-card"><div class="admin-row"><h3 style="margin:0;flex:1">درخواست‌های شارژ کیف پول</h3><select id="adminTopupStatus"><option value="pending" '+(( $('adminTopupStatus')?.value||'pending')==='pending'?'selected':'')+'>در انتظار بررسی</option><option value="approved" '+($('adminTopupStatus')?.value==='approved'?'selected':'')+'>تأییدشده</option><option value="rejected" '+($('adminTopupStatus')?.value==='rejected'?'selected':'')+'>ردشده</option><option value="" '+($('adminTopupStatus')?.value===''?'selected':'')+'>همه</option></select><button class="admin-action alt" id="adminRefreshTopups">به‌روزرسانی</button></div><div class="admin-row"><button class="admin-action alt" data-topup-prev="1" '+(adminTopupOffset===0?'disabled':'')+'>صفحه قبل</button><span class="admin-muted">صفحه '+(Math.floor(adminTopupOffset/adminTopupPageSize)+1)+'</span><button class="admin-action alt" data-topup-next="1" '+(!hasTopupNext?'disabled':'')+'>صفحه بعد</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>زمان</th><th>کاربر</th><th>مبلغ</th><th>کارت مبدأ</th><th>شماره پیگیری</th><th>رسید</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'+(items.join('')||'<tr><td colspan="8">درخواستی ثبت نشده است.</td></tr>')+'</tbody></table></div><p class="admin-muted">تأیید فقط پس از تطبیق مبلغ، چهار رقم کارت مبدأ و شماره پیگیری با گردش حساب بانکی انجام شود. هر درخواست فقط یک‌بار قابل تصمیم‌گیری است.</p></div>';
+  }else if(tab==='withdrawals'){
+   const selectedWithdrawalStatus=$('adminWithdrawalStatus')?$('adminWithdrawalStatus').value:'pending';
+   const rows=await adminRpc('daberna_admin_list_withdrawal_requests',{p_status:selectedWithdrawalStatus||null,p_limit:100});
+   const statusLabel=v=>v==='paid'?'پرداخت‌شده':v==='rejected'?'ردشده':'در انتظار پرداخت';
+   const items=(Array.isArray(rows)?rows:[]).map(r=>'<tr><td>'+adminEsc(new Date(r.created_at).toLocaleString('fa-IR'))+'</td><td>'+adminEsc(r.username)+' · '+adminEsc(r.player_id)+'</td><td>'+adminFa(r.amount)+' تومان</td><td>•••• '+adminEsc(r.card_last4||'—')+'</td><td><span class="topup-status '+adminEsc(r.status)+'">'+statusLabel(r.status)+'</span></td><td>'+adminEsc(r.review_note||'—')+'</td><td>'+(r.status==='pending'?'<button class="admin-action" data-withdrawal-paid="'+adminEsc(r.id)+'">ثبت پرداخت</button><button class="admin-action danger" data-withdrawal-reject="'+adminEsc(r.id)+'">رد و بازگشت وجه</button>':'')+'</td></tr>');
+   $('adminContent').innerHTML='<div class="admin-card"><div class="admin-row"><h3 style="margin:0;flex:1">درخواست‌های برداشت کاربران</h3><select id="adminWithdrawalStatus"><option value="pending" '+(selectedWithdrawalStatus==='pending'?'selected':'')+'>در انتظار بررسی</option><option value="paid" '+(selectedWithdrawalStatus==='paid'?'selected':'')+'>پرداخت‌شده</option><option value="rejected" '+(selectedWithdrawalStatus==='rejected'?'selected':'')+'>ردشده</option><option value="" '+(selectedWithdrawalStatus===''?'selected':'')+'>همه درخواست‌ها</option></select><button class="admin-action alt" id="adminRefreshWithdrawals">به‌روزرسانی</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>زمان</th><th>کاربر</th><th>مبلغ</th><th>کارت مبدأ</th><th>وضعیت</th><th>یادداشت</th><th>عملیات</th></tr></thead><tbody>'+(items.join('')||'<tr><td colspan="7">درخواستی برای این وضعیت ثبت نشده است.</td></tr>')+'</tbody></table></div><p class="admin-muted">«ثبت پرداخت» را فقط بعد از واریز واقعی وجه به کارت کاربر بزن. با رد درخواست، مبلغ کسرشده به کیف پول کاربر برمی‌گردد. هر درخواست فقط یک‌بار قابل بررسی است.</p></div>';
   }else if(tab==='finance'){
    const range=$('adminFinanceRange')?.value||'all',now=new Date();let from=null;
    if(range==='today'){from=new Date(now);from.setHours(0,0,0,0);}
@@ -2177,7 +2184,7 @@ async function adminSearchUsers(q){
 $('drawerAdminBtn').addEventListener('click',openAdminPanel);
 $('adminCloseBtn').addEventListener('click',closeAdminPanel);
 $('adminTabs').addEventListener('click',e=>{const b=e.target.closest('[data-admin-tab]');if(b)adminLoad(b.dataset.adminTab);});
-$('adminContent').addEventListener('change',e=>{if(e.target.id==='adminFinanceRange')adminLoad('finance');if(e.target.id==='adminTopupStatus'){adminTopupOffset=0;adminLoad('topups');}});
+$('adminContent').addEventListener('change',e=>{if(e.target.id==='adminFinanceRange')adminLoad('finance');if(e.target.id==='adminTopupStatus'){adminTopupOffset=0;adminLoad('topups');}if(e.target.id==='adminWithdrawalStatus')adminLoad('withdrawals');});
 $('adminContent').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  try{
@@ -2202,6 +2209,18 @@ $('adminContent').addEventListener('click',async e=>{
    adminStatus('درخواست رد شد.');adminLoad('topups');return;
   }
 
+  if(b.id==='adminRefreshWithdrawals'){adminLoad('withdrawals');return;}
+  if(b.dataset.withdrawalPaid){
+   if(!confirm('آیا مبلغ این درخواست واقعاً به حساب بانکی کاربر واریز شده است؟ فقط پس از انتقال واقعی تأیید کن.'))return;
+   await adminRpc('daberna_admin_decide_withdrawal_request',{p_request_id:b.dataset.withdrawalPaid,p_decision:'paid',p_reason:null});
+   adminStatus('پرداخت درخواست ثبت شد.');adminLoad('withdrawals');return;
+  }
+  if(b.dataset.withdrawalReject){
+   const reason=prompt('دلیل رد درخواست را وارد کن؛ مبلغ به کیف پول کاربر بازمی‌گردد:');if(!reason?.trim())return;
+   if(!confirm('درخواست رد و مبلغ به کیف پول کاربر بازگردانده شود؟'))return;
+   await adminRpc('daberna_admin_decide_withdrawal_request',{p_request_id:b.dataset.withdrawalReject,p_decision:'reject',p_reason:reason.trim()});
+   adminStatus('درخواست رد شد و مبلغ به کیف پول کاربر برگشت.');adminLoad('withdrawals');return;
+  }
   if(b.id==='adminRefreshRooms'){adminLoad('rooms');return;}
   if(b.id==='adminUserSearchBtn'){adminSearchUsers($('adminUserSearch').value.trim());return;}
   if(b.dataset.walletAdjust){
