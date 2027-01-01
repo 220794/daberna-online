@@ -1331,7 +1331,7 @@ async function loadMyWithdrawalRequests(){
   try{
     const rows=await onlineRpc('daberna_get_my_withdrawal_requests',{p_limit:20});
     const statusLabel=v=>v==='paid'?'پرداخت‌شده':v==='rejected'?'رد شده':'در انتظار پرداخت';
-    target.innerHTML=Array.isArray(rows)&&rows.length?rows.map(r=>'<div class="wallet-transaction"><div><b>'+Number(r.amount||0).toLocaleString('fa-IR')+' تومان · '+statusLabel(r.status)+'</b><small>'+(r.created_at?new Date(r.created_at).toLocaleString('fa-IR'):'')+'</small></div><strong>•••• '+walletEscape(r.card_last4||'')+'</strong></div>').join(''):'<div class="muted">هنوز درخواست برداشتی ثبت نکرده‌ای.</div>';
+    target.innerHTML=Array.isArray(rows)&&rows.length?rows.map(r=>'<div class="wallet-transaction"><div><b>'+Number(r.amount||0).toLocaleString('fa-IR')+' تومان · '+statusLabel(r.status)+'</b><small>'+(r.created_at?new Date(r.created_at).toLocaleString('fa-IR'):'')+'</small>'+(r.status==='rejected'&&r.review_note?'<small style="display:block;color:#9a3454;font-weight:800;margin-top:5px">علت رد درخواست: '+walletEscape(r.review_note)+'</small>':(r.status==='paid'&&r.review_note?'<small style="display:block;margin-top:5px">'+walletEscape(r.review_note)+'</small>':''))+'</div><strong>•••• '+walletEscape(r.card_last4||'')+'</strong></div>').join(''):'<div class="muted">هنوز درخواست برداشتی ثبت نکرده‌ای.</div>';
   }catch(error){target.textContent='دریافت سوابق برداشت ناموفق بود.';}
 }
 function showWithdrawalPanel(){
