@@ -25,6 +25,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.JavascriptInterface
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.app.Dialog
@@ -65,6 +66,7 @@ class MainActivity : AppCompatActivity() {
         window.navigationBarColor = Color.rgb(25, 8, 15)
 
         webView = createWebView()
+        webView.addJavascriptInterface(AndroidBridge(), "DabernaAndroid")
         rootContainer = FrameLayout(this)
         rootContainer.addView(webView, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -224,6 +226,15 @@ class MainActivity : AppCompatActivity() {
 
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
             webView.loadUrl(APP_URL)
+        }
+    }
+
+    private inner class AndroidBridge {
+        @JavascriptInterface
+        fun closeApp() {
+            runOnUiThread {
+                finishAffinity()
+            }
         }
     }
 
