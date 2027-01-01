@@ -1463,7 +1463,8 @@ async function openPlayerSession(session){
   $('lobbyWinsCount').textContent=Number(profile?.wins_count||0).toLocaleString('fa-IR');
   $('loginMessage').textContent='';
   $('status').textContent=profile?'ورود موفق؛ خوش آمدی '+playerName:'ورود موفق؛ حساب فعال است اما اطلاعات پروفایل هنوز بارگذاری نشد.';
-  // Always land on the main lobby after login; never auto-resume a previous online room.
+  // Show a resume action when the server still has an active room for this player.
+  await recoverMyOnlineRoom();
 }
 loginForm.addEventListener('submit',async e=>{
   e.preventDefault();
