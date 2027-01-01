@@ -706,6 +706,16 @@ footer{padding-top:18px;color:#e7d5b5}
   <button class="drawer-profile" id="drawerProfileBtn" type="button">👤 پروفایل من</button>
   <button class="drawer-profile hidden" id="drawerAdminBtn" type="button">♛ پنل مدیریت</button>
   <a class="drawer-profile" id="drawerAndroidDownload" href="https://github.com/220794/daberna-online/releases/download/android-v1.0.6/Daberna-Online.apk" style="display:block;text-decoration:none;text-align:right" aria-label="دانلود اپلیکیشن اندروید">⬇️ دانلود اپلیکیشن اندروید</a>
+<script>
+(function(){
+  var ua = navigator.userAgent || '';
+  var isAndroidWebView = /Android/i.test(ua) && (/;\\s*wv\\)/i.test(ua) || /Version\\/4\\.0.*Chrome/i.test(ua));
+  if (isAndroidWebView) {
+    var downloadItem = document.getElementById('drawerAndroidDownload');
+    if (downloadItem) downloadItem.classList.add('hidden');
+  }
+})();
+</script>
   <div class="drawer-note">مشاهده کد بازیکن و اطلاعات حساب</div>
 </aside>
 <section class="admin-screen hidden" id="adminPanel" dir="rtl">
