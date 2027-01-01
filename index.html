@@ -709,10 +709,18 @@ footer{padding-top:18px;color:#e7d5b5}
 <script>
 (function(){
   var ua = navigator.userAgent || '';
-  var isAndroidWebView = /Android/i.test(ua) && (/;\\s*wv\\)/i.test(ua) || /Version\\/4\\.0.*Chrome/i.test(ua));
+  var isAndroidWebView = /Android/i.test(ua) && (/;\s*wv\)/i.test(ua) || /Version\/4\.0.*Chrome/i.test(ua));
   if (isAndroidWebView) {
     var downloadItem = document.getElementById('drawerAndroidDownload');
-    if (downloadItem) downloadItem.classList.add('hidden');
+    if (downloadItem) {
+      downloadItem.removeAttribute('href');
+      downloadItem.setAttribute('aria-disabled', 'true');
+      downloadItem.setAttribute('tabindex', '-1');
+      downloadItem.setAttribute('role', 'link');
+      downloadItem.style.pointerEvents = 'none';
+      downloadItem.style.opacity = '0.45';
+      downloadItem.style.cursor = 'default';
+    }
   }
 })();
 </script>
