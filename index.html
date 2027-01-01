@@ -1419,6 +1419,10 @@ async function logoutPlayer(){
   currentSession=null;currentUser=null;currentProfile=null;currentWalletBalance=null;currentWalletTransactions=[];
   onlineChannel=null;onlineRoomId=null;onlineRoomCode='';onlineState=null;onlineClient=null;
   setDrawer(false);
+  if(window.DabernaAndroid&&typeof window.DabernaAndroid.closeApp==='function'){
+    window.DabernaAndroid.closeApp();
+    return;
+  }
   $('appMain').classList.add('hidden');
   $('loginScreen').classList.remove('hidden');
   $('homeLobby').classList.remove('hidden');
