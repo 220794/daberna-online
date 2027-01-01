@@ -1845,16 +1845,24 @@ function renderOnlineGame(state){
   onlineLastRoomStatus=room.status;
 }
 function autoMarkLastTwoWhenReady(me,calls){
-  const marks=Array.isArray(me?.marks)?me.marks.map(Number):[];
-  if(marks.length<13||!Array.isArray(me?.card))return;
-  const cardNumbers=me.card.flat(Infinity).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=90);
-  const remaining=[...new Set(cardNumbers)].filter(n=>!marks.includes(n));
-  if(remaining.length!==2)return;
+  if(!Array.isArray(me?.card)||!Array.isArray(me?.marks))return;
+  const marks=new Set(me.marks.map(Number));
   const called=new Set(calls.map(c=>Number(c.number)));
-  remaining.filter(n=>called.has(n)&&!onlineAutoLastMarksInFlight.has(n)).forEach(async n=>{
-    onlineAutoLastMarksInFlight.add(n);
-    try{await markOnlineNumber(n);}finally{onlineAutoLastMarksInFlight.delete(n);}
-  });
+  // A player has three separate 15-number cards (three rows per card).
+  // Evaluate the 13+2 rule independently for each card, not across all 45 cells.
+  for(let cardIndex=0;cardIndex<3;cardIndex++){
+    const rows=me.card.slice(cardIndex*3,cardIndex*3+3);
+    const cardNumbers=[...new Set(rows.flat(Infinity).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=90))];
+    if(cardNumbers.length!==15)continue;
+    const markedCount=cardNumbers.filter(n=>marks.has(n)).length;
+    if(markedCount<13)continue;
+    const remaining=cardNumbers.filter(n=>!marks.has(n));
+    if(remaining.length!==2)continue;
+    remaining.filter(n=>called.has(n)&&!onlineAutoLastMarksInFlight.has(n)).forEach(async n=>{
+      onlineAutoLastMarksInFlight.add(n);
+      try{await markOnlineNumber(n);}finally{onlineAutoLastMarksInFlight.delete(n);}
+    });
+  }
 }
 async function onlinePoll(){
   if(!onlineRoomId||onlinePollBusy)return;
