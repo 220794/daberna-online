@@ -706,6 +706,7 @@ footer{padding-top:18px;color:#e7d5b5}
   <button class="drawer-profile" id="drawerProfileBtn" type="button">👤 پروفایل من</button>
   <button class="drawer-profile hidden" id="drawerAdminBtn" type="button">♛ پنل مدیریت</button>
   <a class="drawer-profile" id="drawerAndroidDownload" href="https://github.com/220794/daberna-online/releases/download/android-v1.0.6/Daberna-Online.apk" style="display:block;text-decoration:none;text-align:right" aria-label="دانلود اپلیکیشن اندروید">⬇️ دانلود اپلیکیشن اندروید</a>
+  <button class="drawer-profile" id="drawerLogoutBtn" type="button">🚪 خروج</button>
 <script>
 (function(){
   var ua = navigator.userAgent || '';
@@ -1305,6 +1306,37 @@ menuToggle.addEventListener('click',()=>setDrawer(!sideDrawer.classList.contains
 $('drawerClose').addEventListener('click',()=>setDrawer(false));
 drawerBackdrop.addEventListener('click',()=>setDrawer(false));
 $('drawerProfileBtn').addEventListener('click',()=>{setDrawer(false);showPlayerProfile();});
+
+async function logoutPlayer(){
+  if(!confirm('آیا قصد خروج از بازی را دارید؟'))return;
+  const token=currentSession?.access_token||sessionStorage.getItem('daberna_access_token');
+  const button=$('drawerLogoutBtn');if(button)button.disabled=true;
+  try{
+    if(token){
+      const response=await fetch(BAAS_URL+'/auth/v1/logout',{method:'POST',headers:{'apikey':BAAS_ANON_KEY,'Authorization':'Bearer '+token}});
+      if(!response.ok)console.warn('Server sign-out returned HTTP',response.status);
+    }
+  }catch(error){console.warn('Server sign-out request failed',error);}
+  try{clearInterval(drawTimer);clearInterval(musicTimer);clearInterval(onlinePollTimer);clearInterval(onlineHallRefreshTimer);clearTimeout(onlineDrawTimeout);onlineAutoTimers?.forEach(clearTimeout);onlineAutoTimers?.clear();}catch(e){}
+  try{if(onlineClient&&onlineChannel)await onlineClient.removeChannel(onlineChannel);}catch(e){}
+  try{if(numberAudioPlayer){numberAudioPlayer.pause();numberAudioPlayer.currentTime=0;}}catch(e){}
+  try{if(winnerAnnouncementAudio){winnerAnnouncementAudio.pause();winnerAnnouncementAudio.currentTime=0;}}catch(e){}
+  sessionStorage.removeItem('daberna_access_token');
+  sessionStorage.removeItem('daberna_refresh_token');
+  currentSession=null;currentUser=null;currentProfile=null;currentWalletBalance=null;currentWalletTransactions=[];
+  onlineChannel=null;onlineRoomId=null;onlineRoomCode='';onlineState=null;onlineClient=null;
+  setDrawer(false);
+  $('appMain').classList.add('hidden');
+  $('loginScreen').classList.remove('hidden');
+  $('homeLobby').classList.remove('hidden');
+  $('onlineGame').classList.add('hidden');$('onlineLobby').classList.add('hidden');
+  $('profilePanel').classList.add('hidden');$('settingsPanel').classList.add('hidden');$('adminPanel').classList.add('hidden');
+  showLoginForm();
+  $('loginMessage').textContent='با موفقیت از حساب خارج شدی.';
+  if(button)button.disabled=false;
+}
+$('drawerLogoutBtn').addEventListener('click',logoutPlayer);
+
 
 $('lobbyPracticeBtn').addEventListener('click',()=>{$('homeLobby').classList.add('hidden');$('setup').classList.remove('hidden');});
 $('setupHomeBtn').addEventListener('click',()=>{$('setup').classList.add('hidden');$('homeLobby').classList.remove('hidden');});
