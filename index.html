@@ -942,7 +942,7 @@ if(n<20)return u[n];const ten=Math.floor(n/10),one=n%10;return t[ten]+(one?' و 
 }
 const NUMBER_AUDIO_BUCKET='daberna-number-audio';
 let numberAudioReady=false,numberAudioLoading=null,numberAudioClient=null;
-let numberAudioQueue=[],numberAudioPlaying=false,numberAudioCurrent=null;
+let numberAudioQueue=[],numberAudioPlaying=false,numberAudioCurrent=null,numberAudioPlayer=null;
 function numberAudioUrl(n){
   if(!numberAudioClient)throw new Error('سرویس فایل‌های صوتی آماده نیست.');
   const filename=String(n).padStart(3,'0')+'.wav';
@@ -951,31 +951,16 @@ function numberAudioUrl(n){
   return result.data.publicUrl;
 }
 function playNextNumberAudio(){
-  if(numberAudioPlaying||!numberAudioQueue.length||!numberAudioReady)return;
+  if(numberAudioPlaying||!numberAudioQueue.length||!numberAudioReady||!numberAudioPlayer)return;
   const n=numberAudioQueue.shift();
-  let audio;
-  try{audio=new Audio(numberAudioUrl(n));}
-  catch(error){
-    console.warn('Number audio URL failed',error);
-    const status=$('soundStatus');if(status)status.textContent='فایل صوتی عدد '+fa(n)+' در دسترس نیست.';
-    playNextNumberAudio();return;
-  }
-  numberAudioCurrent=audio;numberAudioPlaying=true;audio.preload='auto';audio.volume=1;
-  const finish=()=>{
-    if(numberAudioCurrent!==audio)return;
-    numberAudioCurrent=null;numberAudioPlaying=false;playNextNumberAudio();
-  };
-  audio.addEventListener('ended',finish,{once:true});
-  audio.addEventListener('error',()=>{
-    console.warn('Number audio failed to load or play:',n);
-    const status=$('soundStatus');if(status)status.textContent='پخش فایل صوتی عدد '+fa(n)+' ناموفق بود.';
-    finish();
-  },{once:true});
-  audio.play().catch(error=>{
-    console.warn('Number audio playback blocked:',error);
-    const status=$('soundStatus');if(status)status.textContent='برای فعال‌شدن صدای اعداد، یک‌بار دکمه شروع بازی را لمس کن.';
-    finish();
-  });
+  const audio=numberAudioPlayer;
+  try{audio.pause();audio.src=numberAudioUrl(n);audio.currentTime=0;audio.volume=1;audio.muted=false;}
+  catch(error){console.warn('Number audio URL failed',error);const status=$('soundStatus');if(status)status.textContent='فایل صوتی عدد '+fa(n)+' در دسترس نیست.';playNextNumberAudio();return;}
+  numberAudioCurrent=audio;numberAudioPlaying=true;
+  const finish=()=>{if(numberAudioCurrent!==audio)return;audio.onended=null;audio.onerror=null;numberAudioCurrent=null;numberAudioPlaying=false;playNextNumberAudio();};
+  audio.onended=finish;
+  audio.onerror=()=>{console.warn('Number audio failed to load or play:',n,audio.error);const status=$('soundStatus');if(status)status.textContent='پخش فایل صوتی عدد '+fa(n)+' ناموفق بود.';finish();};
+  audio.play().catch(error=>{console.warn('Number audio playback blocked:',error);const status=$('soundStatus');if(status)status.textContent='برای فعال‌شدن صدای اعداد، یک‌بار دکمه ورود یا شروع بازی را لمس کن.';finish();});
 }
 async function prepareNumberAudio(){
   if(numberAudioReady)return true;
@@ -985,26 +970,24 @@ async function prepareNumberAudio(){
     numberAudioClient=window.supabase.createClient(BAAS_URL,BAAS_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     const first=numberAudioUrl(1);
     if(!first)throw new Error('فایل‌های صوتی در دسترس نیستند.');
-    numberAudioReady=true;
-    const warmup=new Audio(first);warmup.muted=true;warmup.preload='auto';
-    warmup.play().then(()=>{warmup.pause();warmup.currentTime=0;warmup.muted=false;}).catch(()=>{});
-    return true;
+    // Reuse the same media element after unlocking it inside the user's tap.
+    numberAudioPlayer=numberAudioPlayer||new Audio();
+    numberAudioPlayer.preload='auto';numberAudioPlayer.src=first;numberAudioPlayer.muted=true;
+    const unlockResult=numberAudioPlayer.play();
+    if(unlockResult&&typeof unlockResult.then==='function')await unlockResult;
+    numberAudioPlayer.pause();numberAudioPlayer.currentTime=0;numberAudioPlayer.muted=false;
+    numberAudioReady=true;return true;
   })().catch(error=>{
     console.warn('Recorded Persian number audio unavailable',error);
-    const status=$('soundStatus');
-    if(status)status.textContent=error.message||'صدای ضبط‌شده اعداد در دسترس نیست.';
-    numberAudioLoading=null;numberAudioReady=false;numberAudioClient=null;
-    return false;
+    const status=$('soundStatus');if(status)status.textContent=error.message||'صدای ضبط‌شده اعداد در دسترس نیست.';
+    numberAudioLoading=null;numberAudioReady=false;numberAudioClient=null;numberAudioPlayer=null;return false;
   });
   return numberAudioLoading;
 }
 function announceNumber(n){
   if(!Number.isInteger(Number(n))||Number(n)<1||Number(n)>90)return;
   const value=Number(n);
-  if(!numberAudioReady){
-    prepareNumberAudio().then(ok=>{if(ok){numberAudioQueue.push(value);playNextNumberAudio();}});
-    return;
-  }
+  if(!numberAudioReady){prepareNumberAudio().then(ok=>{if(ok){numberAudioQueue.push(value);playNextNumberAudio();}});return;}
   numberAudioQueue.push(value);playNextNumberAudio();
 }
 function playNote(freq,when,duration,volume=.04,type='triangle'){
@@ -1056,7 +1039,7 @@ function render(){const me=game.human;$('numberBoard').innerHTML=Array.from({len
 function finish(p){game.over=true;clearInterval(drawTimer);stopMusic();$('winner').classList.remove('hidden');$('winner').innerHTML='<b>🏆 '+p.name+' برنده شد!</b><div class="muted">با تکمیل یک کارت، مسابقه به پایان رسید.</div>';$('status').textContent='مسابقه تمام شد.';render();playPracticeWinnerAudio()}
 function draw(){if(!game||game.over)return;const remaining=Array.from({length:90},(_,i)=>i+1).filter(n=>!game.called.includes(n));if(!remaining.length){clearInterval(drawTimer);$('status').textContent='همه اعداد خوانده شدند.';return}const n=remaining[Math.floor(Math.random()*remaining.length)];game.called.push(n);game.bots.forEach(p=>{if(p.done)return;p.marks.push(n);p.cards.forEach(c=>{const nums=c.flat().filter(x=>x!==null);if(nums.every(x=>p.marks.includes(x)))p.done=true})});render();announceNumber(n);const winner=game.bots.find(p=>p.done);if(winner)finish(winner);else $('status').textContent='عدد '+fa(n)+' خوانده شد؛ در صورت وجود روی کارت خودت علامت بزن.'}
 $('myCards').addEventListener('click',e=>{const cell=e.target.closest('.cell[data-number]');if(!cell||!game||game.over)return;const n=Number(cell.dataset.number);const me=game.human;if(!game.called.includes(n)||me.marks.includes(n))return;me.marks.push(n);me.cards.forEach(card=>{const nums=card.flat().filter(x=>x!==null);if(nums.every(x=>me.marks.includes(x)))me.done=true});render();if(me.done)finish(me);else $('status').textContent='عدد '+fa(n)+' روی کارت علامت خورد.';});
-$('startBtn').addEventListener('click',start);$('testSoundBtn').addEventListener('click',async()=>{$('status').textContent='در حال بارگذاری صدای اعداد...';if(!await prepareNumberAudio())return;$('status').textContent='آزمایش صدا: یک، بیست و پنج، نود.';[1,25,90].forEach((n,i)=>setTimeout(()=>speakNumber(n),i*2200));});$('musicBtn').addEventListener('click',async()=>{musicOn=!musicOn;$('musicBtn').textContent=musicOn?'♫ موسیقی: روشن':'♫ موسیقی: خاموش';$('musicBtn').setAttribute('aria-pressed',String(musicOn));if(musicOn)await startMusic();else stopMusic()});$('restartBtn').addEventListener('click',()=>{clearInterval(drawTimer);stopMusic();drawTimer=null;game=null;$('game').classList.add('hidden');$('setup').classList.remove('hidden');});
+$('startBtn').addEventListener('click',start);$('musicBtn').addEventListener('click',async()=>{musicOn=!musicOn;$('musicBtn').textContent=musicOn?'♫ موسیقی: روشن':'♫ موسیقی: خاموش';$('musicBtn').setAttribute('aria-pressed',String(musicOn));if(musicOn)await startMusic();else stopMusic()});$('restartBtn').addEventListener('click',()=>{clearInterval(drawTimer);stopMusic();drawTimer=null;game=null;$('game').classList.add('hidden');$('setup').classList.remove('hidden');});
 
 const loginForm=$('loginForm'),registerForm=$('registerForm'),otpForm=$('otpForm'),forgotPasswordForm=$('forgotPasswordForm');
 let pendingOtpPhone='',forgotPasswordPhone='';
@@ -1378,8 +1361,8 @@ $('testSoundBtn').addEventListener('click',async()=>{
   try{
     const ready=await prepareNumberAudio();
     if(!ready)throw new Error('صدای اعداد در این مرورگر در دسترس نیست.');
-    $('soundStatus').textContent='صدای اعداد فارسی در حال پخش است.';
-    [12,34,56].forEach((n,i)=>setTimeout(()=>speakNumber(n),i*1500));
+    $('soundStatus').textContent='صدای ضبط‌شده اعداد فارسی در حال پخش است.';
+    [12,34,56].forEach((n,i)=>setTimeout(()=>announceNumber(n),i*2200));
   }catch(error){
     $('soundStatus').textContent=error.message||'پخش صدا ممکن نشد.';
   }finally{
@@ -1560,6 +1543,7 @@ function dismissRecoveredFinishedRoom(){
   $('homeLobby').classList.remove('hidden');
 }
 function openOnlineLobby(){
+  prepareNumberAudio();
   clearInterval(onlinePollTimer);onlinePollTimer=null;clearInterval(onlineHallRefreshTimer);onlineHallRefreshTimer=null;clearTimeout(onlineDrawTimeout);onlineAutoTimers.forEach(clearTimeout);onlineAutoTimers.clear();if(onlineClient&&onlineChannel)onlineClient.removeChannel(onlineChannel).catch(()=>{});onlineChannel=null;onlineRoomId=null;onlineRoomCode='';onlineState=null;onlineSeenCalls.clear();onlineLastRoomStatus=null;
   $('homeLobby').classList.add('hidden');$('settingsPanel').classList.add('hidden');$('setup').classList.add('hidden');$('game').classList.add('hidden');$('profilePanel').classList.add('hidden');$('onlineGame').classList.add('hidden');$('resumeOnlineRoomBtn').classList.add('hidden');
   $('onlineLobby').classList.remove('hidden');$('hallDirectory').classList.remove('hidden');$('roomCreateScreen').classList.add('hidden');$('onlineBackBtn').classList.remove('hidden');$('onlineRoomActions').classList.add('hidden');$('onlineManageRoomBtn').classList.add('hidden');
@@ -1768,6 +1752,7 @@ function openHostRoomFromHall(roomId,code){
   onlineConnectRealtime();
 }
 async function joinOnlineRoom(rawCode='',button=null){
+  const audioReady=prepareNumberAudio();
   const b=button||$('hallSearchBtn');
   const code=normalizeHallCode(rawCode||$('joinRoomCode').value);
   if(!/^[0-9]{5}$/.test(code)){$('onlineLobbyStatus').textContent='کد میز باید دقیقاً ۵ رقم باشد.';return;}
@@ -1775,6 +1760,7 @@ async function joinOnlineRoom(rawCode='',button=null){
   if(b)b.disabled=true;$('onlineLobbyStatus').textContent='در حال پیوستن به میز...';
   try{
     const result=await onlineRpc('join_daberna_room',{p_code:code,p_card:makeCards()});
+    await audioReady;
     onlineRoomId=result.room_id;onlineRoomCode=result.code;onlineAutoLastMarksInFlight.clear();
     $('onlineBackBtn').classList.add('hidden');
     $('onlineRoomActions').classList.remove('hidden');
@@ -1875,8 +1861,9 @@ async function onlinePoll(){
   finally{onlinePollBusy=false;}
 }
 async function startOnlineRoom(){
+  const audioReady=prepareNumberAudio();
   const b=$('onlineStartBtn');b.disabled=true;
-  try{await onlineRpc('start_daberna_room',{p_room_id:onlineRoomId});await prepareNumberAudio();await onlinePoll();}
+  try{await onlineRpc('start_daberna_room',{p_room_id:onlineRoomId});await audioReady;await onlinePoll();}
   catch(e){$('onlineLobbyStatus').textContent=e.message||'شروع بازی ناموفق بود.';}
   finally{b.disabled=false;}
 }
@@ -1930,6 +1917,7 @@ $('onlineReturnGameBtn').addEventListener('click',()=>{$('onlineLobby').classLis
 $('onlineGameLeaveBtn').addEventListener('click',()=>{$('onlineGame').classList.add('hidden');$('onlineLobby').classList.remove('hidden');});
 $('resumeOnlineRoomBtn').addEventListener('click',()=>{
   if(!onlineRoomId)return;
+   prepareNumberAudio();
   $('resumeOnlineRoomBtn').classList.add('hidden');$('homeLobby').classList.add('hidden');$('onlineGame').classList.add('hidden');
   $('onlineLobby').classList.remove('hidden');$('hallDirectory').classList.add('hidden');$('roomCreateScreen').classList.add('hidden');
   $('onlineBackBtn').classList.add('hidden');$('onlineRoomActions').classList.remove('hidden');$('onlineRoomInfo').classList.remove('hidden');$('onlinePlayersTitle').classList.remove('hidden');
